@@ -1,29 +1,36 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart' hide NavigationBar;
 import 'package:squarewave/ui/albums/views/albums_view.dart';
 import 'package:squarewave/ui/artists/views/artists_view.dart';
 import 'package:squarewave/ui/genres/views/genres_view.dart';
-import 'package:squarewave/ui/layout/widgets/navigation_bar.dart';
 import 'package:squarewave/ui/layout/models/view_item.dart';
+import 'package:squarewave/ui/layout/widgets/navigation_bar.dart';
 import 'package:squarewave/ui/songs/songs_view.dart';
 
 class SquarewaveApp extends StatelessWidget {
-  static const Color seedColor = Colors.blueAccent;
-
   const SquarewaveApp({super.key});
+
+  static ThemeData _theme(Brightness brightness) {
+    final base = ThemeData(
+      fontFamily: GoogleFonts.inter().fontFamily,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: Colors.blueAccent,
+        brightness: brightness,
+      ),
+    );
+
+    return base.copyWith(
+      textTheme: GoogleFonts.interTextTheme(base.textTheme),
+      primaryTextTheme: GoogleFonts.interTextTheme(base.primaryTextTheme),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Squarewave',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: seedColor),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seedColor,
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
       themeMode: ThemeMode.system,
       home: const Home(),
       debugShowCheckedModeBanner: false,
