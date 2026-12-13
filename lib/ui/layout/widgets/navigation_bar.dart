@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:squarewave/models/library.dart';
 import 'package:squarewave/ui/layout/models/view_item.dart';
 
 class NavigationBar extends StatefulWidget {
@@ -22,6 +23,7 @@ class _NavigationBarState extends State<NavigationBar> {
   bool isCollapsed = false;
   bool isDragging = false;
   double width = 250;
+  Library? selectedLibrary;
 
   @override
   Widget build(BuildContext context) {
@@ -74,13 +76,35 @@ class _NavigationBarState extends State<NavigationBar> {
                     ),
                   ),
 
+                  if (!isCollapsed)
+                    Padding(
+                      padding: .symmetric(horizontal: 10),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          return DropdownMenu<Library>(
+                            width: constraints.maxWidth,
+                            expandedInsets: .zero,
+                            dropdownMenuEntries: [
+                              // Placeholders
+                              DropdownMenuEntry(value: Library(name: "Master"), label: "Master"),
+                              DropdownMenuEntry(value: Library(name: "Music"), label: "Music"),
+                              DropdownMenuEntry(value: Library(name: "Audio dramas"), label: "Audio dramas"),
+                              DropdownMenuEntry(value: Library(name: "My iPhone"), label: "My iPhone"),
+                            ],
+                            label: const Text("Library", maxLines: 1, softWrap: false, overflow: .ellipsis),
+                            onSelected: (library) {
+                              setState(() => selectedLibrary = library);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+
                   Column(
                     children: [
                       for (final viewItem in ViewItem.values)
                         ListTile(
-                          contentPadding: isCollapsed
-                              ? EdgeInsets.zero
-                              : null,
+                          contentPadding: isCollapsed ? EdgeInsets.zero : null,
                           leading: isCollapsed ? null : Icon(viewItem.iconData),
                           title: isCollapsed
                               ? Center(child: Icon(viewItem.iconData))
@@ -122,10 +146,7 @@ class _NavigationBarState extends State<NavigationBar> {
                 isDragging = false;
               });
             },
-            child: SizedBox(
-              width: 4,
-              height: double.infinity,
-            ),
+            child: SizedBox(width: 4, height: double.infinity),
           ),
         ),
       ],
