@@ -87,12 +87,29 @@ class _NavigationBarState extends State<NavigationBar> {
                             expandedInsets: .zero,
                             dropdownMenuEntries: [
                               // Placeholders
-                              DropdownMenuEntry(value: Library(name: "Master"), label: "Master"),
-                              DropdownMenuEntry(value: Library(name: "Music"), label: "Music"),
-                              DropdownMenuEntry(value: Library(name: "Audio dramas"), label: "Audio dramas"),
-                              DropdownMenuEntry(value: Library(name: "My iPhone"), label: "My iPhone"),
+                              DropdownMenuEntry(
+                                value: Library(name: "Master"),
+                                label: "Master",
+                              ),
+                              DropdownMenuEntry(
+                                value: Library(name: "Music"),
+                                label: "Music",
+                              ),
+                              DropdownMenuEntry(
+                                value: Library(name: "Audio dramas"),
+                                label: "Audio dramas",
+                              ),
+                              DropdownMenuEntry(
+                                value: Library(name: "My iPhone"),
+                                label: "My iPhone",
+                              ),
                             ],
-                            label: const Text("Library", maxLines: 1, softWrap: false, overflow: .ellipsis),
+                            label: const Text(
+                              "Library",
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: .ellipsis,
+                            ),
                             onSelected: (library) {
                               setState(() => selectedLibrary = library);
                             },
