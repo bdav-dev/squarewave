@@ -23,6 +23,7 @@ class _NavigationBarState extends State<NavigationBar> {
   bool isCollapsed = false;
   bool isDragging = false;
   double width = 250;
+  double widthOnDragStart = 0;
   Library? selectedLibrary;
 
   @override
@@ -134,6 +135,7 @@ class _NavigationBarState extends State<NavigationBar> {
             onHorizontalDragStart: (_) {
               setState(() {
                 isDragging = true;
+                widthOnDragStart = width;
               });
             },
             onHorizontalDragUpdate: (details) {
@@ -144,6 +146,13 @@ class _NavigationBarState extends State<NavigationBar> {
             onHorizontalDragEnd: (_) {
               setState(() {
                 isDragging = false;
+
+                if (width == minWidth) {
+                  setState(() {
+                    isCollapsed = true;
+                    width = widthOnDragStart;
+                  });
+                }
               });
             },
             child: SizedBox(width: 4, height: double.infinity),
