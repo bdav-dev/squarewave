@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:squarewave/data/database/tables/albums.dart';
 import 'package:squarewave/data/database/tables/albums_songs.dart';
 import 'package:squarewave/data/database/tables/artists.dart';
@@ -31,4 +32,12 @@ class AppDatabase extends _$AppDatabase {
       ),
     );
   }
+}
+
+@Riverpod(keepAlive: true)
+AppDatabase database(Ref ref) {
+  final database = AppDatabase();
+  ref.onDispose(database.close);
+
+  return database;
 }
