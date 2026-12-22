@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:squarewave/models/library.dart';
+import 'package:squarewave/domain/models/library.dart';
 import 'package:squarewave/ui/layout/models/view_item.dart';
 
 class NavigationBar extends StatefulWidget {
