@@ -30,8 +30,22 @@ class $AlbumsTable extends Albums with TableInfo<$AlbumsTable, Album> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _compilationMeta = const VerificationMeta(
+    'compilation',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, title];
+  late final GeneratedColumn<bool> compilation = GeneratedColumn<bool>(
+    'compilation',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("compilation" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, title, compilation];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -55,6 +69,17 @@ class $AlbumsTable extends Albums with TableInfo<$AlbumsTable, Album> {
     } else if (isInserting) {
       context.missing(_titleMeta);
     }
+    if (data.containsKey('compilation')) {
+      context.handle(
+        _compilationMeta,
+        compilation.isAcceptableOrUnknown(
+          data['compilation']!,
+          _compilationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_compilationMeta);
+    }
     return context;
   }
 
@@ -72,6 +97,10 @@ class $AlbumsTable extends Albums with TableInfo<$AlbumsTable, Album> {
         DriftSqlType.string,
         data['${effectivePrefix}title'],
       )!,
+      compilation: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}compilation'],
+      )!,
     );
   }
 
@@ -84,17 +113,27 @@ class $AlbumsTable extends Albums with TableInfo<$AlbumsTable, Album> {
 class Album extends DataClass implements Insertable<Album> {
   final int id;
   final String title;
-  const Album({required this.id, required this.title});
+  final bool compilation;
+  const Album({
+    required this.id,
+    required this.title,
+    required this.compilation,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['title'] = Variable<String>(title);
+    map['compilation'] = Variable<bool>(compilation);
     return map;
   }
 
   AlbumsCompanion toCompanion(bool nullToAbsent) {
-    return AlbumsCompanion(id: Value(id), title: Value(title));
+    return AlbumsCompanion(
+      id: Value(id),
+      title: Value(title),
+      compilation: Value(compilation),
+    );
   }
 
   factory Album.fromJson(
@@ -105,6 +144,7 @@ class Album extends DataClass implements Insertable<Album> {
     return Album(
       id: serializer.fromJson<int>(json['id']),
       title: serializer.fromJson<String>(json['title']),
+      compilation: serializer.fromJson<bool>(json['compilation']),
     );
   }
   @override
@@ -113,15 +153,22 @@ class Album extends DataClass implements Insertable<Album> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'title': serializer.toJson<String>(title),
+      'compilation': serializer.toJson<bool>(compilation),
     };
   }
 
-  Album copyWith({int? id, String? title}) =>
-      Album(id: id ?? this.id, title: title ?? this.title);
+  Album copyWith({int? id, String? title, bool? compilation}) => Album(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    compilation: compilation ?? this.compilation,
+  );
   Album copyWithCompanion(AlbumsCompanion data) {
     return Album(
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
+      compilation: data.compilation.present
+          ? data.compilation.value
+          : this.compilation,
     );
   }
 
@@ -129,42 +176,60 @@ class Album extends DataClass implements Insertable<Album> {
   String toString() {
     return (StringBuffer('Album(')
           ..write('id: $id, ')
-          ..write('title: $title')
+          ..write('title: $title, ')
+          ..write('compilation: $compilation')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, title);
+  int get hashCode => Object.hash(id, title, compilation);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Album && other.id == this.id && other.title == this.title);
+      (other is Album &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.compilation == this.compilation);
 }
 
 class AlbumsCompanion extends UpdateCompanion<Album> {
   final Value<int> id;
   final Value<String> title;
+  final Value<bool> compilation;
   const AlbumsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
+    this.compilation = const Value.absent(),
   });
   AlbumsCompanion.insert({
     this.id = const Value.absent(),
     required String title,
-  }) : title = Value(title);
+    required bool compilation,
+  }) : title = Value(title),
+       compilation = Value(compilation);
   static Insertable<Album> custom({
     Expression<int>? id,
     Expression<String>? title,
+    Expression<bool>? compilation,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (title != null) 'title': title,
+      if (compilation != null) 'compilation': compilation,
     });
   }
 
-  AlbumsCompanion copyWith({Value<int>? id, Value<String>? title}) {
-    return AlbumsCompanion(id: id ?? this.id, title: title ?? this.title);
+  AlbumsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<bool>? compilation,
+  }) {
+    return AlbumsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      compilation: compilation ?? this.compilation,
+    );
   }
 
   @override
@@ -176,6 +241,9 @@ class AlbumsCompanion extends UpdateCompanion<Album> {
     if (title.present) {
       map['title'] = Variable<String>(title.value);
     }
+    if (compilation.present) {
+      map['compilation'] = Variable<bool>(compilation.value);
+    }
     return map;
   }
 
@@ -183,7 +251,8 @@ class AlbumsCompanion extends UpdateCompanion<Album> {
   String toString() {
     return (StringBuffer('AlbumsCompanion(')
           ..write('id: $id, ')
-          ..write('title: $title')
+          ..write('title: $title, ')
+          ..write('compilation: $compilation')
           ..write(')'))
         .toString();
   }
@@ -216,8 +285,99 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _durationInSecondsMeta = const VerificationMeta(
+    'durationInSeconds',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, title];
+  late final GeneratedColumn<int> durationInSeconds = GeneratedColumn<int>(
+    'duration_in_seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ofPositionMeta = const VerificationMeta(
+    'ofPosition',
+  );
+  @override
+  late final GeneratedColumn<int> ofPosition = GeneratedColumn<int>(
+    'of_position',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cdMeta = const VerificationMeta('cd');
+  @override
+  late final GeneratedColumn<int> cd = GeneratedColumn<int>(
+    'cd',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ofCdMeta = const VerificationMeta('ofCd');
+  @override
+  late final GeneratedColumn<int> ofCd = GeneratedColumn<int>(
+    'of_cd',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _yearMeta = const VerificationMeta('year');
+  @override
+  late final GeneratedColumn<int> year = GeneratedColumn<int>(
+    'year',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bpmMeta = const VerificationMeta('bpm');
+  @override
+  late final GeneratedColumn<int> bpm = GeneratedColumn<int>(
+    'bpm',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _commentMeta = const VerificationMeta(
+    'comment',
+  );
+  @override
+  late final GeneratedColumn<String> comment = GeneratedColumn<String>(
+    'comment',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    durationInSeconds,
+    position,
+    ofPosition,
+    cd,
+    ofCd,
+    year,
+    bpm,
+    comment,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -241,6 +401,54 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     } else if (isInserting) {
       context.missing(_titleMeta);
     }
+    if (data.containsKey('duration_in_seconds')) {
+      context.handle(
+        _durationInSecondsMeta,
+        durationInSeconds.isAcceptableOrUnknown(
+          data['duration_in_seconds']!,
+          _durationInSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('of_position')) {
+      context.handle(
+        _ofPositionMeta,
+        ofPosition.isAcceptableOrUnknown(data['of_position']!, _ofPositionMeta),
+      );
+    }
+    if (data.containsKey('cd')) {
+      context.handle(_cdMeta, cd.isAcceptableOrUnknown(data['cd']!, _cdMeta));
+    }
+    if (data.containsKey('of_cd')) {
+      context.handle(
+        _ofCdMeta,
+        ofCd.isAcceptableOrUnknown(data['of_cd']!, _ofCdMeta),
+      );
+    }
+    if (data.containsKey('year')) {
+      context.handle(
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
+    }
+    if (data.containsKey('bpm')) {
+      context.handle(
+        _bpmMeta,
+        bpm.isAcceptableOrUnknown(data['bpm']!, _bpmMeta),
+      );
+    }
+    if (data.containsKey('comment')) {
+      context.handle(
+        _commentMeta,
+        comment.isAcceptableOrUnknown(data['comment']!, _commentMeta),
+      );
+    }
     return context;
   }
 
@@ -258,6 +466,38 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.string,
         data['${effectivePrefix}title'],
       )!,
+      durationInSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_in_seconds'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      ),
+      ofPosition: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}of_position'],
+      ),
+      cd: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cd'],
+      ),
+      ofCd: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}of_cd'],
+      ),
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      ),
+      bpm: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bpm'],
+      ),
+      comment: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}comment'],
+      ),
     );
   }
 
@@ -270,17 +510,79 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
 class Song extends DataClass implements Insertable<Song> {
   final int id;
   final String title;
-  const Song({required this.id, required this.title});
+  final int? durationInSeconds;
+  final int? position;
+  final int? ofPosition;
+  final int? cd;
+  final int? ofCd;
+  final int? year;
+  final int? bpm;
+  final String? comment;
+  const Song({
+    required this.id,
+    required this.title,
+    this.durationInSeconds,
+    this.position,
+    this.ofPosition,
+    this.cd,
+    this.ofCd,
+    this.year,
+    this.bpm,
+    this.comment,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['title'] = Variable<String>(title);
+    if (!nullToAbsent || durationInSeconds != null) {
+      map['duration_in_seconds'] = Variable<int>(durationInSeconds);
+    }
+    if (!nullToAbsent || position != null) {
+      map['position'] = Variable<int>(position);
+    }
+    if (!nullToAbsent || ofPosition != null) {
+      map['of_position'] = Variable<int>(ofPosition);
+    }
+    if (!nullToAbsent || cd != null) {
+      map['cd'] = Variable<int>(cd);
+    }
+    if (!nullToAbsent || ofCd != null) {
+      map['of_cd'] = Variable<int>(ofCd);
+    }
+    if (!nullToAbsent || year != null) {
+      map['year'] = Variable<int>(year);
+    }
+    if (!nullToAbsent || bpm != null) {
+      map['bpm'] = Variable<int>(bpm);
+    }
+    if (!nullToAbsent || comment != null) {
+      map['comment'] = Variable<String>(comment);
+    }
     return map;
   }
 
   SongsCompanion toCompanion(bool nullToAbsent) {
-    return SongsCompanion(id: Value(id), title: Value(title));
+    return SongsCompanion(
+      id: Value(id),
+      title: Value(title),
+      durationInSeconds: durationInSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationInSeconds),
+      position: position == null && nullToAbsent
+          ? const Value.absent()
+          : Value(position),
+      ofPosition: ofPosition == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ofPosition),
+      cd: cd == null && nullToAbsent ? const Value.absent() : Value(cd),
+      ofCd: ofCd == null && nullToAbsent ? const Value.absent() : Value(ofCd),
+      year: year == null && nullToAbsent ? const Value.absent() : Value(year),
+      bpm: bpm == null && nullToAbsent ? const Value.absent() : Value(bpm),
+      comment: comment == null && nullToAbsent
+          ? const Value.absent()
+          : Value(comment),
+    );
   }
 
   factory Song.fromJson(
@@ -291,6 +593,14 @@ class Song extends DataClass implements Insertable<Song> {
     return Song(
       id: serializer.fromJson<int>(json['id']),
       title: serializer.fromJson<String>(json['title']),
+      durationInSeconds: serializer.fromJson<int?>(json['durationInSeconds']),
+      position: serializer.fromJson<int?>(json['position']),
+      ofPosition: serializer.fromJson<int?>(json['ofPosition']),
+      cd: serializer.fromJson<int?>(json['cd']),
+      ofCd: serializer.fromJson<int?>(json['ofCd']),
+      year: serializer.fromJson<int?>(json['year']),
+      bpm: serializer.fromJson<int?>(json['bpm']),
+      comment: serializer.fromJson<String?>(json['comment']),
     );
   }
   @override
@@ -299,15 +609,58 @@ class Song extends DataClass implements Insertable<Song> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'title': serializer.toJson<String>(title),
+      'durationInSeconds': serializer.toJson<int?>(durationInSeconds),
+      'position': serializer.toJson<int?>(position),
+      'ofPosition': serializer.toJson<int?>(ofPosition),
+      'cd': serializer.toJson<int?>(cd),
+      'ofCd': serializer.toJson<int?>(ofCd),
+      'year': serializer.toJson<int?>(year),
+      'bpm': serializer.toJson<int?>(bpm),
+      'comment': serializer.toJson<String?>(comment),
     };
   }
 
-  Song copyWith({int? id, String? title}) =>
-      Song(id: id ?? this.id, title: title ?? this.title);
+  Song copyWith({
+    int? id,
+    String? title,
+    Value<int?> durationInSeconds = const Value.absent(),
+    Value<int?> position = const Value.absent(),
+    Value<int?> ofPosition = const Value.absent(),
+    Value<int?> cd = const Value.absent(),
+    Value<int?> ofCd = const Value.absent(),
+    Value<int?> year = const Value.absent(),
+    Value<int?> bpm = const Value.absent(),
+    Value<String?> comment = const Value.absent(),
+  }) => Song(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    durationInSeconds: durationInSeconds.present
+        ? durationInSeconds.value
+        : this.durationInSeconds,
+    position: position.present ? position.value : this.position,
+    ofPosition: ofPosition.present ? ofPosition.value : this.ofPosition,
+    cd: cd.present ? cd.value : this.cd,
+    ofCd: ofCd.present ? ofCd.value : this.ofCd,
+    year: year.present ? year.value : this.year,
+    bpm: bpm.present ? bpm.value : this.bpm,
+    comment: comment.present ? comment.value : this.comment,
+  );
   Song copyWithCompanion(SongsCompanion data) {
     return Song(
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
+      durationInSeconds: data.durationInSeconds.present
+          ? data.durationInSeconds.value
+          : this.durationInSeconds,
+      position: data.position.present ? data.position.value : this.position,
+      ofPosition: data.ofPosition.present
+          ? data.ofPosition.value
+          : this.ofPosition,
+      cd: data.cd.present ? data.cd.value : this.cd,
+      ofCd: data.ofCd.present ? data.ofCd.value : this.ofCd,
+      year: data.year.present ? data.year.value : this.year,
+      bpm: data.bpm.present ? data.bpm.value : this.bpm,
+      comment: data.comment.present ? data.comment.value : this.comment,
     );
   }
 
@@ -315,40 +668,133 @@ class Song extends DataClass implements Insertable<Song> {
   String toString() {
     return (StringBuffer('Song(')
           ..write('id: $id, ')
-          ..write('title: $title')
+          ..write('title: $title, ')
+          ..write('durationInSeconds: $durationInSeconds, ')
+          ..write('position: $position, ')
+          ..write('ofPosition: $ofPosition, ')
+          ..write('cd: $cd, ')
+          ..write('ofCd: $ofCd, ')
+          ..write('year: $year, ')
+          ..write('bpm: $bpm, ')
+          ..write('comment: $comment')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, title);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    durationInSeconds,
+    position,
+    ofPosition,
+    cd,
+    ofCd,
+    year,
+    bpm,
+    comment,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Song && other.id == this.id && other.title == this.title);
+      (other is Song &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.durationInSeconds == this.durationInSeconds &&
+          other.position == this.position &&
+          other.ofPosition == this.ofPosition &&
+          other.cd == this.cd &&
+          other.ofCd == this.ofCd &&
+          other.year == this.year &&
+          other.bpm == this.bpm &&
+          other.comment == this.comment);
 }
 
 class SongsCompanion extends UpdateCompanion<Song> {
   final Value<int> id;
   final Value<String> title;
+  final Value<int?> durationInSeconds;
+  final Value<int?> position;
+  final Value<int?> ofPosition;
+  final Value<int?> cd;
+  final Value<int?> ofCd;
+  final Value<int?> year;
+  final Value<int?> bpm;
+  final Value<String?> comment;
   const SongsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
+    this.durationInSeconds = const Value.absent(),
+    this.position = const Value.absent(),
+    this.ofPosition = const Value.absent(),
+    this.cd = const Value.absent(),
+    this.ofCd = const Value.absent(),
+    this.year = const Value.absent(),
+    this.bpm = const Value.absent(),
+    this.comment = const Value.absent(),
   });
-  SongsCompanion.insert({this.id = const Value.absent(), required String title})
-    : title = Value(title);
+  SongsCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    this.durationInSeconds = const Value.absent(),
+    this.position = const Value.absent(),
+    this.ofPosition = const Value.absent(),
+    this.cd = const Value.absent(),
+    this.ofCd = const Value.absent(),
+    this.year = const Value.absent(),
+    this.bpm = const Value.absent(),
+    this.comment = const Value.absent(),
+  }) : title = Value(title);
   static Insertable<Song> custom({
     Expression<int>? id,
     Expression<String>? title,
+    Expression<int>? durationInSeconds,
+    Expression<int>? position,
+    Expression<int>? ofPosition,
+    Expression<int>? cd,
+    Expression<int>? ofCd,
+    Expression<int>? year,
+    Expression<int>? bpm,
+    Expression<String>? comment,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (title != null) 'title': title,
+      if (durationInSeconds != null) 'duration_in_seconds': durationInSeconds,
+      if (position != null) 'position': position,
+      if (ofPosition != null) 'of_position': ofPosition,
+      if (cd != null) 'cd': cd,
+      if (ofCd != null) 'of_cd': ofCd,
+      if (year != null) 'year': year,
+      if (bpm != null) 'bpm': bpm,
+      if (comment != null) 'comment': comment,
     });
   }
 
-  SongsCompanion copyWith({Value<int>? id, Value<String>? title}) {
-    return SongsCompanion(id: id ?? this.id, title: title ?? this.title);
+  SongsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<int?>? durationInSeconds,
+    Value<int?>? position,
+    Value<int?>? ofPosition,
+    Value<int?>? cd,
+    Value<int?>? ofCd,
+    Value<int?>? year,
+    Value<int?>? bpm,
+    Value<String?>? comment,
+  }) {
+    return SongsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      durationInSeconds: durationInSeconds ?? this.durationInSeconds,
+      position: position ?? this.position,
+      ofPosition: ofPosition ?? this.ofPosition,
+      cd: cd ?? this.cd,
+      ofCd: ofCd ?? this.ofCd,
+      year: year ?? this.year,
+      bpm: bpm ?? this.bpm,
+      comment: comment ?? this.comment,
+    );
   }
 
   @override
@@ -360,6 +806,30 @@ class SongsCompanion extends UpdateCompanion<Song> {
     if (title.present) {
       map['title'] = Variable<String>(title.value);
     }
+    if (durationInSeconds.present) {
+      map['duration_in_seconds'] = Variable<int>(durationInSeconds.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (ofPosition.present) {
+      map['of_position'] = Variable<int>(ofPosition.value);
+    }
+    if (cd.present) {
+      map['cd'] = Variable<int>(cd.value);
+    }
+    if (ofCd.present) {
+      map['of_cd'] = Variable<int>(ofCd.value);
+    }
+    if (year.present) {
+      map['year'] = Variable<int>(year.value);
+    }
+    if (bpm.present) {
+      map['bpm'] = Variable<int>(bpm.value);
+    }
+    if (comment.present) {
+      map['comment'] = Variable<String>(comment.value);
+    }
     return map;
   }
 
@@ -367,18 +837,26 @@ class SongsCompanion extends UpdateCompanion<Song> {
   String toString() {
     return (StringBuffer('SongsCompanion(')
           ..write('id: $id, ')
-          ..write('title: $title')
+          ..write('title: $title, ')
+          ..write('durationInSeconds: $durationInSeconds, ')
+          ..write('position: $position, ')
+          ..write('ofPosition: $ofPosition, ')
+          ..write('cd: $cd, ')
+          ..write('ofCd: $ofCd, ')
+          ..write('year: $year, ')
+          ..write('bpm: $bpm, ')
+          ..write('comment: $comment')
           ..write(')'))
         .toString();
   }
 }
 
-class $AlbumsSongsTable extends AlbumsSongs
-    with TableInfo<$AlbumsSongsTable, AlbumsSong> {
+class $AlbumSongsTable extends AlbumSongs
+    with TableInfo<$AlbumSongsTable, AlbumSong> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $AlbumsSongsTable(this.attachedDatabase, [this._alias]);
+  $AlbumSongsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _albumMeta = const VerificationMeta('album');
   @override
   late final GeneratedColumn<int> album = GeneratedColumn<int>(
@@ -409,10 +887,10 @@ class $AlbumsSongsTable extends AlbumsSongs
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'albums_songs';
+  static const String $name = 'album_songs';
   @override
   VerificationContext validateIntegrity(
-    Insertable<AlbumsSong> instance, {
+    Insertable<AlbumSong> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -439,9 +917,9 @@ class $AlbumsSongsTable extends AlbumsSongs
   @override
   Set<GeneratedColumn> get $primaryKey => {album, song};
   @override
-  AlbumsSong map(Map<String, dynamic> data, {String? tablePrefix}) {
+  AlbumSong map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return AlbumsSong(
+    return AlbumSong(
       album: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}album'],
@@ -454,15 +932,15 @@ class $AlbumsSongsTable extends AlbumsSongs
   }
 
   @override
-  $AlbumsSongsTable createAlias(String alias) {
-    return $AlbumsSongsTable(attachedDatabase, alias);
+  $AlbumSongsTable createAlias(String alias) {
+    return $AlbumSongsTable(attachedDatabase, alias);
   }
 }
 
-class AlbumsSong extends DataClass implements Insertable<AlbumsSong> {
+class AlbumSong extends DataClass implements Insertable<AlbumSong> {
   final int album;
   final int song;
-  const AlbumsSong({required this.album, required this.song});
+  const AlbumSong({required this.album, required this.song});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -471,16 +949,16 @@ class AlbumsSong extends DataClass implements Insertable<AlbumsSong> {
     return map;
   }
 
-  AlbumsSongsCompanion toCompanion(bool nullToAbsent) {
-    return AlbumsSongsCompanion(album: Value(album), song: Value(song));
+  AlbumSongsCompanion toCompanion(bool nullToAbsent) {
+    return AlbumSongsCompanion(album: Value(album), song: Value(song));
   }
 
-  factory AlbumsSong.fromJson(
+  factory AlbumSong.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return AlbumsSong(
+    return AlbumSong(
       album: serializer.fromJson<int>(json['album']),
       song: serializer.fromJson<int>(json['song']),
     );
@@ -494,10 +972,10 @@ class AlbumsSong extends DataClass implements Insertable<AlbumsSong> {
     };
   }
 
-  AlbumsSong copyWith({int? album, int? song}) =>
-      AlbumsSong(album: album ?? this.album, song: song ?? this.song);
-  AlbumsSong copyWithCompanion(AlbumsSongsCompanion data) {
-    return AlbumsSong(
+  AlbumSong copyWith({int? album, int? song}) =>
+      AlbumSong(album: album ?? this.album, song: song ?? this.song);
+  AlbumSong copyWithCompanion(AlbumSongsCompanion data) {
+    return AlbumSong(
       album: data.album.present ? data.album.value : this.album,
       song: data.song.present ? data.song.value : this.song,
     );
@@ -505,7 +983,7 @@ class AlbumsSong extends DataClass implements Insertable<AlbumsSong> {
 
   @override
   String toString() {
-    return (StringBuffer('AlbumsSong(')
+    return (StringBuffer('AlbumSong(')
           ..write('album: $album, ')
           ..write('song: $song')
           ..write(')'))
@@ -517,27 +995,27 @@ class AlbumsSong extends DataClass implements Insertable<AlbumsSong> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is AlbumsSong &&
+      (other is AlbumSong &&
           other.album == this.album &&
           other.song == this.song);
 }
 
-class AlbumsSongsCompanion extends UpdateCompanion<AlbumsSong> {
+class AlbumSongsCompanion extends UpdateCompanion<AlbumSong> {
   final Value<int> album;
   final Value<int> song;
   final Value<int> rowid;
-  const AlbumsSongsCompanion({
+  const AlbumSongsCompanion({
     this.album = const Value.absent(),
     this.song = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  AlbumsSongsCompanion.insert({
+  AlbumSongsCompanion.insert({
     required int album,
     required int song,
     this.rowid = const Value.absent(),
   }) : album = Value(album),
        song = Value(song);
-  static Insertable<AlbumsSong> custom({
+  static Insertable<AlbumSong> custom({
     Expression<int>? album,
     Expression<int>? song,
     Expression<int>? rowid,
@@ -549,12 +1027,12 @@ class AlbumsSongsCompanion extends UpdateCompanion<AlbumsSong> {
     });
   }
 
-  AlbumsSongsCompanion copyWith({
+  AlbumSongsCompanion copyWith({
     Value<int>? album,
     Value<int>? song,
     Value<int>? rowid,
   }) {
-    return AlbumsSongsCompanion(
+    return AlbumSongsCompanion(
       album: album ?? this.album,
       song: song ?? this.song,
       rowid: rowid ?? this.rowid,
@@ -578,7 +1056,7 @@ class AlbumsSongsCompanion extends UpdateCompanion<AlbumsSong> {
 
   @override
   String toString() {
-    return (StringBuffer('AlbumsSongsCompanion(')
+    return (StringBuffer('AlbumSongsCompanion(')
           ..write('album: $album, ')
           ..write('song: $song, ')
           ..write('rowid: $rowid')
@@ -773,12 +1251,12 @@ class ArtistsCompanion extends UpdateCompanion<Artist> {
   }
 }
 
-class $SongsArtistsTable extends SongsArtists
-    with TableInfo<$SongsArtistsTable, SongsArtist> {
+class $SongArtistsTable extends SongArtists
+    with TableInfo<$SongArtistsTable, SongArtist> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $SongsArtistsTable(this.attachedDatabase, [this._alias]);
+  $SongArtistsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _songMeta = const VerificationMeta('song');
   @override
   late final GeneratedColumn<int> song = GeneratedColumn<int>(
@@ -803,16 +1281,27 @@ class $SongsArtistsTable extends SongsArtists
       'REFERENCES artists (id) ON DELETE RESTRICT',
     ),
   );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
   @override
-  List<GeneratedColumn> get $columns => [song, artist];
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [song, artist, position];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'songs_artists';
+  static const String $name = 'song_artists';
   @override
   VerificationContext validateIntegrity(
-    Insertable<SongsArtist> instance, {
+    Insertable<SongArtist> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -833,15 +1322,23 @@ class $SongsArtistsTable extends SongsArtists
     } else if (isInserting) {
       context.missing(_artistMeta);
     }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
     return context;
   }
 
   @override
   Set<GeneratedColumn> get $primaryKey => {artist, song};
   @override
-  SongsArtist map(Map<String, dynamic> data, {String? tablePrefix}) {
+  SongArtist map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SongsArtist(
+    return SongArtist(
       song: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}song'],
@@ -850,39 +1347,54 @@ class $SongsArtistsTable extends SongsArtists
         DriftSqlType.int,
         data['${effectivePrefix}artist'],
       )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
     );
   }
 
   @override
-  $SongsArtistsTable createAlias(String alias) {
-    return $SongsArtistsTable(attachedDatabase, alias);
+  $SongArtistsTable createAlias(String alias) {
+    return $SongArtistsTable(attachedDatabase, alias);
   }
 }
 
-class SongsArtist extends DataClass implements Insertable<SongsArtist> {
+class SongArtist extends DataClass implements Insertable<SongArtist> {
   final int song;
   final int artist;
-  const SongsArtist({required this.song, required this.artist});
+  final int position;
+  const SongArtist({
+    required this.song,
+    required this.artist,
+    required this.position,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['song'] = Variable<int>(song);
     map['artist'] = Variable<int>(artist);
+    map['position'] = Variable<int>(position);
     return map;
   }
 
-  SongsArtistsCompanion toCompanion(bool nullToAbsent) {
-    return SongsArtistsCompanion(song: Value(song), artist: Value(artist));
+  SongArtistsCompanion toCompanion(bool nullToAbsent) {
+    return SongArtistsCompanion(
+      song: Value(song),
+      artist: Value(artist),
+      position: Value(position),
+    );
   }
 
-  factory SongsArtist.fromJson(
+  factory SongArtist.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SongsArtist(
+    return SongArtist(
       song: serializer.fromJson<int>(json['song']),
       artist: serializer.fromJson<int>(json['artist']),
+      position: serializer.fromJson<int>(json['position']),
     );
   }
   @override
@@ -891,72 +1403,87 @@ class SongsArtist extends DataClass implements Insertable<SongsArtist> {
     return <String, dynamic>{
       'song': serializer.toJson<int>(song),
       'artist': serializer.toJson<int>(artist),
+      'position': serializer.toJson<int>(position),
     };
   }
 
-  SongsArtist copyWith({int? song, int? artist}) =>
-      SongsArtist(song: song ?? this.song, artist: artist ?? this.artist);
-  SongsArtist copyWithCompanion(SongsArtistsCompanion data) {
-    return SongsArtist(
+  SongArtist copyWith({int? song, int? artist, int? position}) => SongArtist(
+    song: song ?? this.song,
+    artist: artist ?? this.artist,
+    position: position ?? this.position,
+  );
+  SongArtist copyWithCompanion(SongArtistsCompanion data) {
+    return SongArtist(
       song: data.song.present ? data.song.value : this.song,
       artist: data.artist.present ? data.artist.value : this.artist,
+      position: data.position.present ? data.position.value : this.position,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('SongsArtist(')
+    return (StringBuffer('SongArtist(')
           ..write('song: $song, ')
-          ..write('artist: $artist')
+          ..write('artist: $artist, ')
+          ..write('position: $position')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(song, artist);
+  int get hashCode => Object.hash(song, artist, position);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is SongsArtist &&
+      (other is SongArtist &&
           other.song == this.song &&
-          other.artist == this.artist);
+          other.artist == this.artist &&
+          other.position == this.position);
 }
 
-class SongsArtistsCompanion extends UpdateCompanion<SongsArtist> {
+class SongArtistsCompanion extends UpdateCompanion<SongArtist> {
   final Value<int> song;
   final Value<int> artist;
+  final Value<int> position;
   final Value<int> rowid;
-  const SongsArtistsCompanion({
+  const SongArtistsCompanion({
     this.song = const Value.absent(),
     this.artist = const Value.absent(),
+    this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  SongsArtistsCompanion.insert({
+  SongArtistsCompanion.insert({
     required int song,
     required int artist,
+    required int position,
     this.rowid = const Value.absent(),
   }) : song = Value(song),
-       artist = Value(artist);
-  static Insertable<SongsArtist> custom({
+       artist = Value(artist),
+       position = Value(position);
+  static Insertable<SongArtist> custom({
     Expression<int>? song,
     Expression<int>? artist,
+    Expression<int>? position,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (song != null) 'song': song,
       if (artist != null) 'artist': artist,
+      if (position != null) 'position': position,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  SongsArtistsCompanion copyWith({
+  SongArtistsCompanion copyWith({
     Value<int>? song,
     Value<int>? artist,
+    Value<int>? position,
     Value<int>? rowid,
   }) {
-    return SongsArtistsCompanion(
+    return SongArtistsCompanion(
       song: song ?? this.song,
       artist: artist ?? this.artist,
+      position: position ?? this.position,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -970,6 +1497,9 @@ class SongsArtistsCompanion extends UpdateCompanion<SongsArtist> {
     if (artist.present) {
       map['artist'] = Variable<int>(artist.value);
     }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -978,9 +1508,10 @@ class SongsArtistsCompanion extends UpdateCompanion<SongsArtist> {
 
   @override
   String toString() {
-    return (StringBuffer('SongsArtistsCompanion(')
+    return (StringBuffer('SongArtistsCompanion(')
           ..write('song: $song, ')
           ..write('artist: $artist, ')
+          ..write('position: $position, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -992,9 +1523,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AlbumsTable albums = $AlbumsTable(this);
   late final $SongsTable songs = $SongsTable(this);
-  late final $AlbumsSongsTable albumsSongs = $AlbumsSongsTable(this);
+  late final $AlbumSongsTable albumSongs = $AlbumSongsTable(this);
   late final $ArtistsTable artists = $ArtistsTable(this);
-  late final $SongsArtistsTable songsArtists = $SongsArtistsTable(this);
+  late final $SongArtistsTable songArtists = $SongArtistsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1002,9 +1533,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     albums,
     songs,
-    albumsSongs,
+    albumSongs,
     artists,
-    songsArtists,
+    songArtists,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1013,21 +1544,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         'albums',
         limitUpdateKind: UpdateKind.delete,
       ),
-      result: [TableUpdate('albums_songs', kind: UpdateKind.delete)],
+      result: [TableUpdate('album_songs', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'songs',
         limitUpdateKind: UpdateKind.delete,
       ),
-      result: [TableUpdate('albums_songs', kind: UpdateKind.delete)],
+      result: [TableUpdate('album_songs', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'songs',
         limitUpdateKind: UpdateKind.delete,
       ),
-      result: [TableUpdate('songs_artists', kind: UpdateKind.delete)],
+      result: [TableUpdate('song_artists', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -1035,29 +1566,31 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 typedef $$AlbumsTableCreateCompanionBuilder = AlbumsCompanion Function({
   Value<int> id,
   required String title,
+  required bool compilation,
 });
 typedef $$AlbumsTableUpdateCompanionBuilder = AlbumsCompanion Function({
   Value<int> id,
   Value<String> title,
+  Value<bool> compilation,
 });
 
 final class $$AlbumsTableReferences
     extends BaseReferences<_$AppDatabase, $AlbumsTable, Album> {
   $$AlbumsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$AlbumsSongsTable, List<AlbumsSong>>
-  _albumsSongsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.albumsSongs,
-    aliasName: 'albums__id__albums_songs__album',
+  static MultiTypedResultKey<$AlbumSongsTable, List<AlbumSong>>
+  _albumSongsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.albumSongs,
+    aliasName: 'albums__id__album_songs__album',
   );
 
-  $$AlbumsSongsTableProcessedTableManager get albumsSongsRefs {
-    final manager = $$AlbumsSongsTableTableManager(
+  $$AlbumSongsTableProcessedTableManager get albumSongsRefs {
+    final manager = $$AlbumSongsTableTableManager(
       $_db,
-      $_db.albumsSongs,
+      $_db.albumSongs,
     ).filter((f) => f.album.id.sqlEquals($_itemColumn<int>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_albumsSongsRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(_albumSongsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1083,22 +1616,27 @@ class $$AlbumsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  Expression<bool> albumsSongsRefs(
-    Expression<bool> Function($$AlbumsSongsTableFilterComposer f) f,
+  ColumnFilters<bool> get compilation => $composableBuilder(
+    column: $table.compilation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> albumSongsRefs(
+    Expression<bool> Function($$AlbumSongsTableFilterComposer f) f,
   ) {
-    final $$AlbumsSongsTableFilterComposer composer = $composerBuilder(
+    final $$AlbumSongsTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.albumsSongs,
+      referencedTable: $db.albumSongs,
       getReferencedColumn: (t) => t.album,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$AlbumsSongsTableFilterComposer(
+          }) => $$AlbumSongsTableFilterComposer(
             $db: $db,
-            $table: $db.albumsSongs,
+            $table: $db.albumSongs,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1127,6 +1665,11 @@ class $$AlbumsTableOrderingComposer
     column: $table.title,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get compilation => $composableBuilder(
+    column: $table.compilation,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AlbumsTableAnnotationComposer
@@ -1144,22 +1687,27 @@ class $$AlbumsTableAnnotationComposer
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
 
-  Expression<T> albumsSongsRefs<T extends Object>(
-    Expression<T> Function($$AlbumsSongsTableAnnotationComposer a) f,
+  GeneratedColumn<bool> get compilation => $composableBuilder(
+    column: $table.compilation,
+    builder: (column) => column,
+  );
+
+  Expression<T> albumSongsRefs<T extends Object>(
+    Expression<T> Function($$AlbumSongsTableAnnotationComposer a) f,
   ) {
-    final $$AlbumsSongsTableAnnotationComposer composer = $composerBuilder(
+    final $$AlbumSongsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.albumsSongs,
+      referencedTable: $db.albumSongs,
       getReferencedColumn: (t) => t.album,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$AlbumsSongsTableAnnotationComposer(
+          }) => $$AlbumSongsTableAnnotationComposer(
             $db: $db,
-            $table: $db.albumsSongs,
+            $table: $db.albumSongs,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1183,7 +1731,7 @@ class $$AlbumsTableTableManager
           $$AlbumsTableUpdateCompanionBuilder,
           (Album, $$AlbumsTableReferences),
           Album,
-          PrefetchHooks Function({bool albumsSongsRefs})
+          PrefetchHooks Function({bool albumSongsRefs})
         > {
   $$AlbumsTableTableManager(_$AppDatabase db, $AlbumsTable table)
     : super(
@@ -1199,11 +1747,18 @@ class $$AlbumsTableTableManager
           updateCompanionCallback: ({
             Value<int> id = const Value.absent(),
             Value<String> title = const Value.absent(),
-          }) => AlbumsCompanion(id: id, title: title),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String title,
-          }) => AlbumsCompanion.insert(id: id, title: title),
+            Value<bool> compilation = const Value.absent(),
+          }) => AlbumsCompanion(id: id, title: title, compilation: compilation),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required bool compilation,
+              }) => AlbumsCompanion.insert(
+                id: id,
+                title: title,
+                compilation: compilation,
+              ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
@@ -1212,28 +1767,25 @@ class $$AlbumsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({albumsSongsRefs = false}) {
+          prefetchHooksCallback: ({albumSongsRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (albumsSongsRefs) db.albumsSongs],
+              explicitlyWatchedTables: [if (albumSongsRefs) db.albumSongs],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
-                  if (albumsSongsRefs)
+                  if (albumSongsRefs)
                     await $_getPrefetchedDataByColumns<
                       Album,
                       $AlbumsTable,
-                      AlbumsSong,
-                      $AlbumsSongsTable
+                      AlbumSong,
+                      $AlbumSongsTable
                     >(
                       currentTable: table,
                       referencedTable: $$AlbumsTableReferences
-                          ._albumsSongsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$AlbumsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).albumsSongsRefs,
+                          ._albumSongsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$AlbumsTableReferences(db, table, p0).albumSongsRefs,
                       currentColumn: 'id',
                       referencedColumn: 'album',
                       typedResults: items,
@@ -1258,52 +1810,68 @@ typedef $$AlbumsTableProcessedTableManager =
       $$AlbumsTableUpdateCompanionBuilder,
       (Album, $$AlbumsTableReferences),
       Album,
-      PrefetchHooks Function({bool albumsSongsRefs})
+      PrefetchHooks Function({bool albumSongsRefs})
     >;
 typedef $$SongsTableCreateCompanionBuilder = SongsCompanion Function({
   Value<int> id,
   required String title,
+  Value<int?> durationInSeconds,
+  Value<int?> position,
+  Value<int?> ofPosition,
+  Value<int?> cd,
+  Value<int?> ofCd,
+  Value<int?> year,
+  Value<int?> bpm,
+  Value<String?> comment,
 });
 typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
   Value<int> id,
   Value<String> title,
+  Value<int?> durationInSeconds,
+  Value<int?> position,
+  Value<int?> ofPosition,
+  Value<int?> cd,
+  Value<int?> ofCd,
+  Value<int?> year,
+  Value<int?> bpm,
+  Value<String?> comment,
 });
 
 final class $$SongsTableReferences
     extends BaseReferences<_$AppDatabase, $SongsTable, Song> {
   $$SongsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$AlbumsSongsTable, List<AlbumsSong>>
-  _albumsSongsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.albumsSongs,
-    aliasName: 'songs__id__albums_songs__song',
+  static MultiTypedResultKey<$AlbumSongsTable, List<AlbumSong>>
+  _albumSongsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.albumSongs,
+    aliasName: 'songs__id__album_songs__song',
   );
 
-  $$AlbumsSongsTableProcessedTableManager get albumsSongsRefs {
-    final manager = $$AlbumsSongsTableTableManager(
+  $$AlbumSongsTableProcessedTableManager get albumSongsRefs {
+    final manager = $$AlbumSongsTableTableManager(
       $_db,
-      $_db.albumsSongs,
+      $_db.albumSongs,
     ).filter((f) => f.song.id.sqlEquals($_itemColumn<int>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_albumsSongsRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(_albumSongsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
 
-  static MultiTypedResultKey<$SongsArtistsTable, List<SongsArtist>>
-  _songsArtistsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.songsArtists,
-    aliasName: 'songs__id__songs_artists__song',
+  static MultiTypedResultKey<$SongArtistsTable, List<SongArtist>>
+  _songArtistsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.songArtists,
+    aliasName: 'songs__id__song_artists__song',
   );
 
-  $$SongsArtistsTableProcessedTableManager get songsArtistsRefs {
-    final manager = $$SongsArtistsTableTableManager(
+  $$SongArtistsTableProcessedTableManager get songArtistsRefs {
+    final manager = $$SongArtistsTableTableManager(
       $_db,
-      $_db.songsArtists,
+      $_db.songArtists,
     ).filter((f) => f.song.id.sqlEquals($_itemColumn<int>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_songsArtistsRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(_songArtistsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1328,22 +1896,62 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  Expression<bool> albumsSongsRefs(
-    Expression<bool> Function($$AlbumsSongsTableFilterComposer f) f,
+  ColumnFilters<int> get durationInSeconds => $composableBuilder(
+    column: $table.durationInSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ofPosition => $composableBuilder(
+    column: $table.ofPosition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cd => $composableBuilder(
+    column: $table.cd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ofCd => $composableBuilder(
+    column: $table.ofCd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bpm => $composableBuilder(
+    column: $table.bpm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get comment => $composableBuilder(
+    column: $table.comment,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> albumSongsRefs(
+    Expression<bool> Function($$AlbumSongsTableFilterComposer f) f,
   ) {
-    final $$AlbumsSongsTableFilterComposer composer = $composerBuilder(
+    final $$AlbumSongsTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.albumsSongs,
+      referencedTable: $db.albumSongs,
       getReferencedColumn: (t) => t.song,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$AlbumsSongsTableFilterComposer(
+          }) => $$AlbumSongsTableFilterComposer(
             $db: $db,
-            $table: $db.albumsSongs,
+            $table: $db.albumSongs,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1353,22 +1961,22 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
     return f(composer);
   }
 
-  Expression<bool> songsArtistsRefs(
-    Expression<bool> Function($$SongsArtistsTableFilterComposer f) f,
+  Expression<bool> songArtistsRefs(
+    Expression<bool> Function($$SongArtistsTableFilterComposer f) f,
   ) {
-    final $$SongsArtistsTableFilterComposer composer = $composerBuilder(
+    final $$SongArtistsTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.songsArtists,
+      referencedTable: $db.songArtists,
       getReferencedColumn: (t) => t.song,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$SongsArtistsTableFilterComposer(
+          }) => $$SongArtistsTableFilterComposer(
             $db: $db,
-            $table: $db.songsArtists,
+            $table: $db.songArtists,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1397,6 +2005,46 @@ class $$SongsTableOrderingComposer
     column: $table.title,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get durationInSeconds => $composableBuilder(
+    column: $table.durationInSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ofPosition => $composableBuilder(
+    column: $table.ofPosition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cd => $composableBuilder(
+    column: $table.cd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ofCd => $composableBuilder(
+    column: $table.ofCd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bpm => $composableBuilder(
+    column: $table.bpm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get comment => $composableBuilder(
+    column: $table.comment,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SongsTableAnnotationComposer
@@ -1414,22 +2062,50 @@ class $$SongsTableAnnotationComposer
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
 
-  Expression<T> albumsSongsRefs<T extends Object>(
-    Expression<T> Function($$AlbumsSongsTableAnnotationComposer a) f,
+  GeneratedColumn<int> get durationInSeconds => $composableBuilder(
+    column: $table.durationInSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<int> get ofPosition => $composableBuilder(
+    column: $table.ofPosition,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cd =>
+      $composableBuilder(column: $table.cd, builder: (column) => column);
+
+  GeneratedColumn<int> get ofCd =>
+      $composableBuilder(column: $table.ofCd, builder: (column) => column);
+
+  GeneratedColumn<int> get year =>
+      $composableBuilder(column: $table.year, builder: (column) => column);
+
+  GeneratedColumn<int> get bpm =>
+      $composableBuilder(column: $table.bpm, builder: (column) => column);
+
+  GeneratedColumn<String> get comment =>
+      $composableBuilder(column: $table.comment, builder: (column) => column);
+
+  Expression<T> albumSongsRefs<T extends Object>(
+    Expression<T> Function($$AlbumSongsTableAnnotationComposer a) f,
   ) {
-    final $$AlbumsSongsTableAnnotationComposer composer = $composerBuilder(
+    final $$AlbumSongsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.albumsSongs,
+      referencedTable: $db.albumSongs,
       getReferencedColumn: (t) => t.song,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$AlbumsSongsTableAnnotationComposer(
+          }) => $$AlbumSongsTableAnnotationComposer(
             $db: $db,
-            $table: $db.albumsSongs,
+            $table: $db.albumSongs,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1439,22 +2115,22 @@ class $$SongsTableAnnotationComposer
     return f(composer);
   }
 
-  Expression<T> songsArtistsRefs<T extends Object>(
-    Expression<T> Function($$SongsArtistsTableAnnotationComposer a) f,
+  Expression<T> songArtistsRefs<T extends Object>(
+    Expression<T> Function($$SongArtistsTableAnnotationComposer a) f,
   ) {
-    final $$SongsArtistsTableAnnotationComposer composer = $composerBuilder(
+    final $$SongArtistsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.songsArtists,
+      referencedTable: $db.songArtists,
       getReferencedColumn: (t) => t.song,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$SongsArtistsTableAnnotationComposer(
+          }) => $$SongArtistsTableAnnotationComposer(
             $db: $db,
-            $table: $db.songsArtists,
+            $table: $db.songArtists,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1478,7 +2154,7 @@ class $$SongsTableTableManager
           $$SongsTableUpdateCompanionBuilder,
           (Song, $$SongsTableReferences),
           Song,
-          PrefetchHooks Function({bool albumsSongsRefs, bool songsArtistsRefs})
+          PrefetchHooks Function({bool albumSongsRefs, bool songArtistsRefs})
         > {
   $$SongsTableTableManager(_$AppDatabase db, $SongsTable table)
     : super(
@@ -1491,14 +2167,54 @@ class $$SongsTableTableManager
               $$SongsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SongsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> title = const Value.absent(),
-          }) => SongsCompanion(id: id, title: title),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String title,
-          }) => SongsCompanion.insert(id: id, title: title),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int?> durationInSeconds = const Value.absent(),
+                Value<int?> position = const Value.absent(),
+                Value<int?> ofPosition = const Value.absent(),
+                Value<int?> cd = const Value.absent(),
+                Value<int?> ofCd = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<int?> bpm = const Value.absent(),
+                Value<String?> comment = const Value.absent(),
+              }) => SongsCompanion(
+                id: id,
+                title: title,
+                durationInSeconds: durationInSeconds,
+                position: position,
+                ofPosition: ofPosition,
+                cd: cd,
+                ofCd: ofCd,
+                year: year,
+                bpm: bpm,
+                comment: comment,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                Value<int?> durationInSeconds = const Value.absent(),
+                Value<int?> position = const Value.absent(),
+                Value<int?> ofPosition = const Value.absent(),
+                Value<int?> cd = const Value.absent(),
+                Value<int?> ofCd = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<int?> bpm = const Value.absent(),
+                Value<String?> comment = const Value.absent(),
+              }) => SongsCompanion.insert(
+                id: id,
+                title: title,
+                durationInSeconds: durationInSeconds,
+                position: position,
+                ofPosition: ofPosition,
+                cd: cd,
+                ofCd: ofCd,
+                year: year,
+                bpm: bpm,
+                comment: comment,
+              ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
@@ -1508,52 +2224,52 @@ class $$SongsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({albumsSongsRefs = false, songsArtistsRefs = false}) {
+              ({albumSongsRefs = false, songArtistsRefs = false}) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (albumsSongsRefs) db.albumsSongs,
-                    if (songsArtistsRefs) db.songsArtists,
+                    if (albumSongsRefs) db.albumSongs,
+                    if (songArtistsRefs) db.songArtists,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (albumsSongsRefs)
+                      if (albumSongsRefs)
                         await $_getPrefetchedDataByColumns<
                           Song,
                           $SongsTable,
-                          AlbumsSong,
-                          $AlbumsSongsTable
+                          AlbumSong,
+                          $AlbumSongsTable
                         >(
                           currentTable: table,
                           referencedTable: $$SongsTableReferences
-                              ._albumsSongsRefsTable(db),
+                              ._albumSongsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$SongsTableReferences(
                                 db,
                                 table,
                                 p0,
-                              ).albumsSongsRefs,
+                              ).albumSongsRefs,
                           currentColumn: 'id',
                           referencedColumn: 'song',
                           typedResults: items,
                         ),
-                      if (songsArtistsRefs)
+                      if (songArtistsRefs)
                         await $_getPrefetchedDataByColumns<
                           Song,
                           $SongsTable,
-                          SongsArtist,
-                          $SongsArtistsTable
+                          SongArtist,
+                          $SongArtistsTable
                         >(
                           currentTable: table,
                           referencedTable: $$SongsTableReferences
-                              ._songsArtistsRefsTable(db),
+                              ._songArtistsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$SongsTableReferences(
                                 db,
                                 table,
                                 p0,
-                              ).songsArtistsRefs,
+                              ).songArtistsRefs,
                           currentColumn: 'id',
                           referencedColumn: 'song',
                           typedResults: items,
@@ -1578,27 +2294,25 @@ typedef $$SongsTableProcessedTableManager =
       $$SongsTableUpdateCompanionBuilder,
       (Song, $$SongsTableReferences),
       Song,
-      PrefetchHooks Function({bool albumsSongsRefs, bool songsArtistsRefs})
+      PrefetchHooks Function({bool albumSongsRefs, bool songArtistsRefs})
     >;
-typedef $$AlbumsSongsTableCreateCompanionBuilder =
-    AlbumsSongsCompanion Function({
-      required int album,
-      required int song,
-      Value<int> rowid,
-    });
-typedef $$AlbumsSongsTableUpdateCompanionBuilder =
-    AlbumsSongsCompanion Function({
-      Value<int> album,
-      Value<int> song,
-      Value<int> rowid,
-    });
+typedef $$AlbumSongsTableCreateCompanionBuilder = AlbumSongsCompanion Function({
+  required int album,
+  required int song,
+  Value<int> rowid,
+});
+typedef $$AlbumSongsTableUpdateCompanionBuilder = AlbumSongsCompanion Function({
+  Value<int> album,
+  Value<int> song,
+  Value<int> rowid,
+});
 
-final class $$AlbumsSongsTableReferences
-    extends BaseReferences<_$AppDatabase, $AlbumsSongsTable, AlbumsSong> {
-  $$AlbumsSongsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$AlbumSongsTableReferences
+    extends BaseReferences<_$AppDatabase, $AlbumSongsTable, AlbumSong> {
+  $$AlbumSongsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $AlbumsTable _albumTable(_$AppDatabase db) =>
-      db.albums.createAlias('albums_songs__album__albums__id');
+      db.albums.createAlias('album_songs__album__albums__id');
 
   $$AlbumsTableProcessedTableManager get album {
     final $_column = $_itemColumn<int>('album')!;
@@ -1615,7 +2329,7 @@ final class $$AlbumsSongsTableReferences
   }
 
   static $SongsTable _songTable(_$AppDatabase db) =>
-      db.songs.createAlias('albums_songs__song__songs__id');
+      db.songs.createAlias('album_songs__song__songs__id');
 
   $$SongsTableProcessedTableManager get song {
     final $_column = $_itemColumn<int>('song')!;
@@ -1632,9 +2346,9 @@ final class $$AlbumsSongsTableReferences
   }
 }
 
-class $$AlbumsSongsTableFilterComposer
-    extends Composer<_$AppDatabase, $AlbumsSongsTable> {
-  $$AlbumsSongsTableFilterComposer({
+class $$AlbumSongsTableFilterComposer
+    extends Composer<_$AppDatabase, $AlbumSongsTable> {
+  $$AlbumSongsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1688,9 +2402,9 @@ class $$AlbumsSongsTableFilterComposer
   }
 }
 
-class $$AlbumsSongsTableOrderingComposer
-    extends Composer<_$AppDatabase, $AlbumsSongsTable> {
-  $$AlbumsSongsTableOrderingComposer({
+class $$AlbumSongsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AlbumSongsTable> {
+  $$AlbumSongsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1744,9 +2458,9 @@ class $$AlbumsSongsTableOrderingComposer
   }
 }
 
-class $$AlbumsSongsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AlbumsSongsTable> {
-  $$AlbumsSongsTableAnnotationComposer({
+class $$AlbumSongsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AlbumSongsTable> {
+  $$AlbumSongsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -1800,43 +2514,43 @@ class $$AlbumsSongsTableAnnotationComposer
   }
 }
 
-class $$AlbumsSongsTableTableManager
+class $$AlbumSongsTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $AlbumsSongsTable,
-          AlbumsSong,
-          $$AlbumsSongsTableFilterComposer,
-          $$AlbumsSongsTableOrderingComposer,
-          $$AlbumsSongsTableAnnotationComposer,
-          $$AlbumsSongsTableCreateCompanionBuilder,
-          $$AlbumsSongsTableUpdateCompanionBuilder,
-          (AlbumsSong, $$AlbumsSongsTableReferences),
-          AlbumsSong,
+          $AlbumSongsTable,
+          AlbumSong,
+          $$AlbumSongsTableFilterComposer,
+          $$AlbumSongsTableOrderingComposer,
+          $$AlbumSongsTableAnnotationComposer,
+          $$AlbumSongsTableCreateCompanionBuilder,
+          $$AlbumSongsTableUpdateCompanionBuilder,
+          (AlbumSong, $$AlbumSongsTableReferences),
+          AlbumSong,
           PrefetchHooks Function({bool album, bool song})
         > {
-  $$AlbumsSongsTableTableManager(_$AppDatabase db, $AlbumsSongsTable table)
+  $$AlbumSongsTableTableManager(_$AppDatabase db, $AlbumSongsTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$AlbumsSongsTableFilterComposer($db: db, $table: table),
+              $$AlbumSongsTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$AlbumsSongsTableOrderingComposer($db: db, $table: table),
+              $$AlbumSongsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$AlbumsSongsTableAnnotationComposer($db: db, $table: table),
+              $$AlbumSongsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<int> album = const Value.absent(),
             Value<int> song = const Value.absent(),
             Value<int> rowid = const Value.absent(),
-          }) => AlbumsSongsCompanion(album: album, song: song, rowid: rowid),
+          }) => AlbumSongsCompanion(album: album, song: song, rowid: rowid),
           createCompanionCallback:
               ({
                 required int album,
                 required int song,
                 Value<int> rowid = const Value.absent(),
-              }) => AlbumsSongsCompanion.insert(
+              }) => AlbumSongsCompanion.insert(
                 album: album,
                 song: song,
                 rowid: rowid,
@@ -1844,8 +2558,8 @@ class $$AlbumsSongsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$AlbumsSongsTable, AlbumsSong>(table),
-                  $$AlbumsSongsTableReferences(db, table, e),
+                  e.readTable<$AlbumSongsTable, AlbumSong>(table),
+                  $$AlbumSongsTableReferences(db, table, e),
                 ),
               )
               .toList(),
@@ -1873,9 +2587,9 @@ class $$AlbumsSongsTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.album,
-                        referencedTable: $$AlbumsSongsTableReferences
+                        referencedTable: $$AlbumSongsTableReferences
                             ._albumTable(db),
-                        referencedColumn: $$AlbumsSongsTableReferences
+                        referencedColumn: $$AlbumSongsTableReferences
                             ._albumTable(db)
                             .id,
                       ) as T;
@@ -1884,9 +2598,10 @@ class $$AlbumsSongsTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.song,
-                        referencedTable: $$AlbumsSongsTableReferences
-                            ._songTable(db),
-                        referencedColumn: $$AlbumsSongsTableReferences
+                        referencedTable: $$AlbumSongsTableReferences._songTable(
+                          db,
+                        ),
+                        referencedColumn: $$AlbumSongsTableReferences
                             ._songTable(db)
                             .id,
                       ) as T;
@@ -1903,18 +2618,18 @@ class $$AlbumsSongsTableTableManager
       );
 }
 
-typedef $$AlbumsSongsTableProcessedTableManager =
+typedef $$AlbumSongsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $AlbumsSongsTable,
-      AlbumsSong,
-      $$AlbumsSongsTableFilterComposer,
-      $$AlbumsSongsTableOrderingComposer,
-      $$AlbumsSongsTableAnnotationComposer,
-      $$AlbumsSongsTableCreateCompanionBuilder,
-      $$AlbumsSongsTableUpdateCompanionBuilder,
-      (AlbumsSong, $$AlbumsSongsTableReferences),
-      AlbumsSong,
+      $AlbumSongsTable,
+      AlbumSong,
+      $$AlbumSongsTableFilterComposer,
+      $$AlbumSongsTableOrderingComposer,
+      $$AlbumSongsTableAnnotationComposer,
+      $$AlbumSongsTableCreateCompanionBuilder,
+      $$AlbumSongsTableUpdateCompanionBuilder,
+      (AlbumSong, $$AlbumSongsTableReferences),
+      AlbumSong,
       PrefetchHooks Function({bool album, bool song})
     >;
 typedef $$ArtistsTableCreateCompanionBuilder = ArtistsCompanion Function({
@@ -1930,19 +2645,19 @@ final class $$ArtistsTableReferences
     extends BaseReferences<_$AppDatabase, $ArtistsTable, Artist> {
   $$ArtistsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$SongsArtistsTable, List<SongsArtist>>
-  _songsArtistsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.songsArtists,
-    aliasName: 'artists__id__songs_artists__artist',
+  static MultiTypedResultKey<$SongArtistsTable, List<SongArtist>>
+  _songArtistsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.songArtists,
+    aliasName: 'artists__id__song_artists__artist',
   );
 
-  $$SongsArtistsTableProcessedTableManager get songsArtistsRefs {
-    final manager = $$SongsArtistsTableTableManager(
+  $$SongArtistsTableProcessedTableManager get songArtistsRefs {
+    final manager = $$SongArtistsTableTableManager(
       $_db,
-      $_db.songsArtists,
+      $_db.songArtists,
     ).filter((f) => f.artist.id.sqlEquals($_itemColumn<int>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_songsArtistsRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(_songArtistsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1968,22 +2683,22 @@ class $$ArtistsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  Expression<bool> songsArtistsRefs(
-    Expression<bool> Function($$SongsArtistsTableFilterComposer f) f,
+  Expression<bool> songArtistsRefs(
+    Expression<bool> Function($$SongArtistsTableFilterComposer f) f,
   ) {
-    final $$SongsArtistsTableFilterComposer composer = $composerBuilder(
+    final $$SongArtistsTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.songsArtists,
+      referencedTable: $db.songArtists,
       getReferencedColumn: (t) => t.artist,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$SongsArtistsTableFilterComposer(
+          }) => $$SongArtistsTableFilterComposer(
             $db: $db,
-            $table: $db.songsArtists,
+            $table: $db.songArtists,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2029,22 +2744,22 @@ class $$ArtistsTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  Expression<T> songsArtistsRefs<T extends Object>(
-    Expression<T> Function($$SongsArtistsTableAnnotationComposer a) f,
+  Expression<T> songArtistsRefs<T extends Object>(
+    Expression<T> Function($$SongArtistsTableAnnotationComposer a) f,
   ) {
-    final $$SongsArtistsTableAnnotationComposer composer = $composerBuilder(
+    final $$SongArtistsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.songsArtists,
+      referencedTable: $db.songArtists,
       getReferencedColumn: (t) => t.artist,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$SongsArtistsTableAnnotationComposer(
+          }) => $$SongArtistsTableAnnotationComposer(
             $db: $db,
-            $table: $db.songsArtists,
+            $table: $db.songArtists,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2068,7 +2783,7 @@ class $$ArtistsTableTableManager
           $$ArtistsTableUpdateCompanionBuilder,
           (Artist, $$ArtistsTableReferences),
           Artist,
-          PrefetchHooks Function({bool songsArtistsRefs})
+          PrefetchHooks Function({bool songArtistsRefs})
         > {
   $$ArtistsTableTableManager(_$AppDatabase db, $ArtistsTable table)
     : super(
@@ -2097,28 +2812,28 @@ class $$ArtistsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({songsArtistsRefs = false}) {
+          prefetchHooksCallback: ({songArtistsRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (songsArtistsRefs) db.songsArtists],
+              explicitlyWatchedTables: [if (songArtistsRefs) db.songArtists],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
-                  if (songsArtistsRefs)
+                  if (songArtistsRefs)
                     await $_getPrefetchedDataByColumns<
                       Artist,
                       $ArtistsTable,
-                      SongsArtist,
-                      $SongsArtistsTable
+                      SongArtist,
+                      $SongArtistsTable
                     >(
                       currentTable: table,
                       referencedTable: $$ArtistsTableReferences
-                          ._songsArtistsRefsTable(db),
+                          ._songArtistsRefsTable(db),
                       managerFromTypedResult: (p0) => $$ArtistsTableReferences(
                         db,
                         table,
                         p0,
-                      ).songsArtistsRefs,
+                      ).songArtistsRefs,
                       currentColumn: 'id',
                       referencedColumn: 'artist',
                       typedResults: items,
@@ -2143,27 +2858,29 @@ typedef $$ArtistsTableProcessedTableManager =
       $$ArtistsTableUpdateCompanionBuilder,
       (Artist, $$ArtistsTableReferences),
       Artist,
-      PrefetchHooks Function({bool songsArtistsRefs})
+      PrefetchHooks Function({bool songArtistsRefs})
     >;
-typedef $$SongsArtistsTableCreateCompanionBuilder =
-    SongsArtistsCompanion Function({
+typedef $$SongArtistsTableCreateCompanionBuilder =
+    SongArtistsCompanion Function({
       required int song,
       required int artist,
+      required int position,
       Value<int> rowid,
     });
-typedef $$SongsArtistsTableUpdateCompanionBuilder =
-    SongsArtistsCompanion Function({
+typedef $$SongArtistsTableUpdateCompanionBuilder =
+    SongArtistsCompanion Function({
       Value<int> song,
       Value<int> artist,
+      Value<int> position,
       Value<int> rowid,
     });
 
-final class $$SongsArtistsTableReferences
-    extends BaseReferences<_$AppDatabase, $SongsArtistsTable, SongsArtist> {
-  $$SongsArtistsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$SongArtistsTableReferences
+    extends BaseReferences<_$AppDatabase, $SongArtistsTable, SongArtist> {
+  $$SongArtistsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SongsTable _songTable(_$AppDatabase db) =>
-      db.songs.createAlias('songs_artists__song__songs__id');
+      db.songs.createAlias('song_artists__song__songs__id');
 
   $$SongsTableProcessedTableManager get song {
     final $_column = $_itemColumn<int>('song')!;
@@ -2180,7 +2897,7 @@ final class $$SongsArtistsTableReferences
   }
 
   static $ArtistsTable _artistTable(_$AppDatabase db) =>
-      db.artists.createAlias('songs_artists__artist__artists__id');
+      db.artists.createAlias('song_artists__artist__artists__id');
 
   $$ArtistsTableProcessedTableManager get artist {
     final $_column = $_itemColumn<int>('artist')!;
@@ -2197,15 +2914,20 @@ final class $$SongsArtistsTableReferences
   }
 }
 
-class $$SongsArtistsTableFilterComposer
-    extends Composer<_$AppDatabase, $SongsArtistsTable> {
-  $$SongsArtistsTableFilterComposer({
+class $$SongArtistsTableFilterComposer
+    extends Composer<_$AppDatabase, $SongArtistsTable> {
+  $$SongArtistsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$SongsTableFilterComposer get song {
     final $$SongsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -2253,15 +2975,20 @@ class $$SongsArtistsTableFilterComposer
   }
 }
 
-class $$SongsArtistsTableOrderingComposer
-    extends Composer<_$AppDatabase, $SongsArtistsTable> {
-  $$SongsArtistsTableOrderingComposer({
+class $$SongArtistsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SongArtistsTable> {
+  $$SongArtistsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SongsTableOrderingComposer get song {
     final $$SongsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2309,15 +3036,18 @@ class $$SongsArtistsTableOrderingComposer
   }
 }
 
-class $$SongsArtistsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SongsArtistsTable> {
-  $$SongsArtistsTableAnnotationComposer({
+class $$SongArtistsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SongArtistsTable> {
+  $$SongArtistsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
   $$SongsTableAnnotationComposer get song {
     final $$SongsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -2365,52 +3095,61 @@ class $$SongsArtistsTableAnnotationComposer
   }
 }
 
-class $$SongsArtistsTableTableManager
+class $$SongArtistsTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $SongsArtistsTable,
-          SongsArtist,
-          $$SongsArtistsTableFilterComposer,
-          $$SongsArtistsTableOrderingComposer,
-          $$SongsArtistsTableAnnotationComposer,
-          $$SongsArtistsTableCreateCompanionBuilder,
-          $$SongsArtistsTableUpdateCompanionBuilder,
-          (SongsArtist, $$SongsArtistsTableReferences),
-          SongsArtist,
+          $SongArtistsTable,
+          SongArtist,
+          $$SongArtistsTableFilterComposer,
+          $$SongArtistsTableOrderingComposer,
+          $$SongArtistsTableAnnotationComposer,
+          $$SongArtistsTableCreateCompanionBuilder,
+          $$SongArtistsTableUpdateCompanionBuilder,
+          (SongArtist, $$SongArtistsTableReferences),
+          SongArtist,
           PrefetchHooks Function({bool song, bool artist})
         > {
-  $$SongsArtistsTableTableManager(_$AppDatabase db, $SongsArtistsTable table)
+  $$SongArtistsTableTableManager(_$AppDatabase db, $SongArtistsTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$SongsArtistsTableFilterComposer($db: db, $table: table),
+              $$SongArtistsTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$SongsArtistsTableOrderingComposer($db: db, $table: table),
+              $$SongArtistsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$SongsArtistsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> song = const Value.absent(),
-            Value<int> artist = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) => SongsArtistsCompanion(song: song, artist: artist, rowid: rowid),
+              $$SongArtistsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> song = const Value.absent(),
+                Value<int> artist = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SongArtistsCompanion(
+                song: song,
+                artist: artist,
+                position: position,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
                 required int song,
                 required int artist,
+                required int position,
                 Value<int> rowid = const Value.absent(),
-              }) => SongsArtistsCompanion.insert(
+              }) => SongArtistsCompanion.insert(
                 song: song,
                 artist: artist,
+                position: position,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$SongsArtistsTable, SongsArtist>(table),
-                  $$SongsArtistsTableReferences(db, table, e),
+                  e.readTable<$SongArtistsTable, SongArtist>(table),
+                  $$SongArtistsTableReferences(db, table, e),
                 ),
               )
               .toList(),
@@ -2438,9 +3177,9 @@ class $$SongsArtistsTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.song,
-                        referencedTable: $$SongsArtistsTableReferences
+                        referencedTable: $$SongArtistsTableReferences
                             ._songTable(db),
-                        referencedColumn: $$SongsArtistsTableReferences
+                        referencedColumn: $$SongArtistsTableReferences
                             ._songTable(db)
                             .id,
                       ) as T;
@@ -2449,9 +3188,9 @@ class $$SongsArtistsTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.artist,
-                        referencedTable: $$SongsArtistsTableReferences
+                        referencedTable: $$SongArtistsTableReferences
                             ._artistTable(db),
-                        referencedColumn: $$SongsArtistsTableReferences
+                        referencedColumn: $$SongArtistsTableReferences
                             ._artistTable(db)
                             .id,
                       ) as T;
@@ -2468,18 +3207,18 @@ class $$SongsArtistsTableTableManager
       );
 }
 
-typedef $$SongsArtistsTableProcessedTableManager =
+typedef $$SongArtistsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $SongsArtistsTable,
-      SongsArtist,
-      $$SongsArtistsTableFilterComposer,
-      $$SongsArtistsTableOrderingComposer,
-      $$SongsArtistsTableAnnotationComposer,
-      $$SongsArtistsTableCreateCompanionBuilder,
-      $$SongsArtistsTableUpdateCompanionBuilder,
-      (SongsArtist, $$SongsArtistsTableReferences),
-      SongsArtist,
+      $SongArtistsTable,
+      SongArtist,
+      $$SongArtistsTableFilterComposer,
+      $$SongArtistsTableOrderingComposer,
+      $$SongArtistsTableAnnotationComposer,
+      $$SongArtistsTableCreateCompanionBuilder,
+      $$SongArtistsTableUpdateCompanionBuilder,
+      (SongArtist, $$SongArtistsTableReferences),
+      SongArtist,
       PrefetchHooks Function({bool song, bool artist})
     >;
 
@@ -2490,12 +3229,12 @@ class $AppDatabaseManager {
       $$AlbumsTableTableManager(_db, _db.albums);
   $$SongsTableTableManager get songs =>
       $$SongsTableTableManager(_db, _db.songs);
-  $$AlbumsSongsTableTableManager get albumsSongs =>
-      $$AlbumsSongsTableTableManager(_db, _db.albumsSongs);
+  $$AlbumSongsTableTableManager get albumSongs =>
+      $$AlbumSongsTableTableManager(_db, _db.albumSongs);
   $$ArtistsTableTableManager get artists =>
       $$ArtistsTableTableManager(_db, _db.artists);
-  $$SongsArtistsTableTableManager get songsArtists =>
-      $$SongsArtistsTableTableManager(_db, _db.songsArtists);
+  $$SongArtistsTableTableManager get songArtists =>
+      $$SongArtistsTableTableManager(_db, _db.songArtists);
 }
 
 // **************************************************************************
