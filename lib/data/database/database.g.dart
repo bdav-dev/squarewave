@@ -296,41 +296,45 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _positionMeta = const VerificationMeta(
-    'position',
+  static const VerificationMeta _trackNumberMeta = const VerificationMeta(
+    'trackNumber',
   );
   @override
-  late final GeneratedColumn<int> position = GeneratedColumn<int>(
-    'position',
+  late final GeneratedColumn<int> trackNumber = GeneratedColumn<int>(
+    'track_number',
     aliasedName,
     true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _ofPositionMeta = const VerificationMeta(
-    'ofPosition',
+  static const VerificationMeta _trackTotalMeta = const VerificationMeta(
+    'trackTotal',
   );
   @override
-  late final GeneratedColumn<int> ofPosition = GeneratedColumn<int>(
-    'of_position',
+  late final GeneratedColumn<int> trackTotal = GeneratedColumn<int>(
+    'track_total',
     aliasedName,
     true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _cdMeta = const VerificationMeta('cd');
+  static const VerificationMeta _diskNumberMeta = const VerificationMeta(
+    'diskNumber',
+  );
   @override
-  late final GeneratedColumn<int> cd = GeneratedColumn<int>(
-    'cd',
+  late final GeneratedColumn<int> diskNumber = GeneratedColumn<int>(
+    'disk_number',
     aliasedName,
     true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _ofCdMeta = const VerificationMeta('ofCd');
+  static const VerificationMeta _diskTotalMeta = const VerificationMeta(
+    'diskTotal',
+  );
   @override
-  late final GeneratedColumn<int> ofCd = GeneratedColumn<int>(
-    'of_cd',
+  late final GeneratedColumn<int> diskTotal = GeneratedColumn<int>(
+    'disk_total',
     aliasedName,
     true,
     type: DriftSqlType.int,
@@ -370,10 +374,10 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     id,
     title,
     durationInSeconds,
-    position,
-    ofPosition,
-    cd,
-    ofCd,
+    trackNumber,
+    trackTotal,
+    diskNumber,
+    diskTotal,
     year,
     bpm,
     comment,
@@ -410,25 +414,31 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         ),
       );
     }
-    if (data.containsKey('position')) {
+    if (data.containsKey('track_number')) {
       context.handle(
-        _positionMeta,
-        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+        _trackNumberMeta,
+        trackNumber.isAcceptableOrUnknown(
+          data['track_number']!,
+          _trackNumberMeta,
+        ),
       );
     }
-    if (data.containsKey('of_position')) {
+    if (data.containsKey('track_total')) {
       context.handle(
-        _ofPositionMeta,
-        ofPosition.isAcceptableOrUnknown(data['of_position']!, _ofPositionMeta),
+        _trackTotalMeta,
+        trackTotal.isAcceptableOrUnknown(data['track_total']!, _trackTotalMeta),
       );
     }
-    if (data.containsKey('cd')) {
-      context.handle(_cdMeta, cd.isAcceptableOrUnknown(data['cd']!, _cdMeta));
-    }
-    if (data.containsKey('of_cd')) {
+    if (data.containsKey('disk_number')) {
       context.handle(
-        _ofCdMeta,
-        ofCd.isAcceptableOrUnknown(data['of_cd']!, _ofCdMeta),
+        _diskNumberMeta,
+        diskNumber.isAcceptableOrUnknown(data['disk_number']!, _diskNumberMeta),
+      );
+    }
+    if (data.containsKey('disk_total')) {
+      context.handle(
+        _diskTotalMeta,
+        diskTotal.isAcceptableOrUnknown(data['disk_total']!, _diskTotalMeta),
       );
     }
     if (data.containsKey('year')) {
@@ -470,21 +480,21 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.int,
         data['${effectivePrefix}duration_in_seconds'],
       ),
-      position: attachedDatabase.typeMapping.read(
+      trackNumber: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}position'],
+        data['${effectivePrefix}track_number'],
       ),
-      ofPosition: attachedDatabase.typeMapping.read(
+      trackTotal: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}of_position'],
+        data['${effectivePrefix}track_total'],
       ),
-      cd: attachedDatabase.typeMapping.read(
+      diskNumber: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}cd'],
+        data['${effectivePrefix}disk_number'],
       ),
-      ofCd: attachedDatabase.typeMapping.read(
+      diskTotal: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}of_cd'],
+        data['${effectivePrefix}disk_total'],
       ),
       year: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -511,10 +521,10 @@ class Song extends DataClass implements Insertable<Song> {
   final int id;
   final String title;
   final int? durationInSeconds;
-  final int? position;
-  final int? ofPosition;
-  final int? cd;
-  final int? ofCd;
+  final int? trackNumber;
+  final int? trackTotal;
+  final int? diskNumber;
+  final int? diskTotal;
   final int? year;
   final int? bpm;
   final String? comment;
@@ -522,10 +532,10 @@ class Song extends DataClass implements Insertable<Song> {
     required this.id,
     required this.title,
     this.durationInSeconds,
-    this.position,
-    this.ofPosition,
-    this.cd,
-    this.ofCd,
+    this.trackNumber,
+    this.trackTotal,
+    this.diskNumber,
+    this.diskTotal,
     this.year,
     this.bpm,
     this.comment,
@@ -538,17 +548,17 @@ class Song extends DataClass implements Insertable<Song> {
     if (!nullToAbsent || durationInSeconds != null) {
       map['duration_in_seconds'] = Variable<int>(durationInSeconds);
     }
-    if (!nullToAbsent || position != null) {
-      map['position'] = Variable<int>(position);
+    if (!nullToAbsent || trackNumber != null) {
+      map['track_number'] = Variable<int>(trackNumber);
     }
-    if (!nullToAbsent || ofPosition != null) {
-      map['of_position'] = Variable<int>(ofPosition);
+    if (!nullToAbsent || trackTotal != null) {
+      map['track_total'] = Variable<int>(trackTotal);
     }
-    if (!nullToAbsent || cd != null) {
-      map['cd'] = Variable<int>(cd);
+    if (!nullToAbsent || diskNumber != null) {
+      map['disk_number'] = Variable<int>(diskNumber);
     }
-    if (!nullToAbsent || ofCd != null) {
-      map['of_cd'] = Variable<int>(ofCd);
+    if (!nullToAbsent || diskTotal != null) {
+      map['disk_total'] = Variable<int>(diskTotal);
     }
     if (!nullToAbsent || year != null) {
       map['year'] = Variable<int>(year);
@@ -569,14 +579,18 @@ class Song extends DataClass implements Insertable<Song> {
       durationInSeconds: durationInSeconds == null && nullToAbsent
           ? const Value.absent()
           : Value(durationInSeconds),
-      position: position == null && nullToAbsent
+      trackNumber: trackNumber == null && nullToAbsent
           ? const Value.absent()
-          : Value(position),
-      ofPosition: ofPosition == null && nullToAbsent
+          : Value(trackNumber),
+      trackTotal: trackTotal == null && nullToAbsent
           ? const Value.absent()
-          : Value(ofPosition),
-      cd: cd == null && nullToAbsent ? const Value.absent() : Value(cd),
-      ofCd: ofCd == null && nullToAbsent ? const Value.absent() : Value(ofCd),
+          : Value(trackTotal),
+      diskNumber: diskNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diskNumber),
+      diskTotal: diskTotal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diskTotal),
       year: year == null && nullToAbsent ? const Value.absent() : Value(year),
       bpm: bpm == null && nullToAbsent ? const Value.absent() : Value(bpm),
       comment: comment == null && nullToAbsent
@@ -594,10 +608,10 @@ class Song extends DataClass implements Insertable<Song> {
       id: serializer.fromJson<int>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       durationInSeconds: serializer.fromJson<int?>(json['durationInSeconds']),
-      position: serializer.fromJson<int?>(json['position']),
-      ofPosition: serializer.fromJson<int?>(json['ofPosition']),
-      cd: serializer.fromJson<int?>(json['cd']),
-      ofCd: serializer.fromJson<int?>(json['ofCd']),
+      trackNumber: serializer.fromJson<int?>(json['trackNumber']),
+      trackTotal: serializer.fromJson<int?>(json['trackTotal']),
+      diskNumber: serializer.fromJson<int?>(json['diskNumber']),
+      diskTotal: serializer.fromJson<int?>(json['diskTotal']),
       year: serializer.fromJson<int?>(json['year']),
       bpm: serializer.fromJson<int?>(json['bpm']),
       comment: serializer.fromJson<String?>(json['comment']),
@@ -610,10 +624,10 @@ class Song extends DataClass implements Insertable<Song> {
       'id': serializer.toJson<int>(id),
       'title': serializer.toJson<String>(title),
       'durationInSeconds': serializer.toJson<int?>(durationInSeconds),
-      'position': serializer.toJson<int?>(position),
-      'ofPosition': serializer.toJson<int?>(ofPosition),
-      'cd': serializer.toJson<int?>(cd),
-      'ofCd': serializer.toJson<int?>(ofCd),
+      'trackNumber': serializer.toJson<int?>(trackNumber),
+      'trackTotal': serializer.toJson<int?>(trackTotal),
+      'diskNumber': serializer.toJson<int?>(diskNumber),
+      'diskTotal': serializer.toJson<int?>(diskTotal),
       'year': serializer.toJson<int?>(year),
       'bpm': serializer.toJson<int?>(bpm),
       'comment': serializer.toJson<String?>(comment),
@@ -624,10 +638,10 @@ class Song extends DataClass implements Insertable<Song> {
     int? id,
     String? title,
     Value<int?> durationInSeconds = const Value.absent(),
-    Value<int?> position = const Value.absent(),
-    Value<int?> ofPosition = const Value.absent(),
-    Value<int?> cd = const Value.absent(),
-    Value<int?> ofCd = const Value.absent(),
+    Value<int?> trackNumber = const Value.absent(),
+    Value<int?> trackTotal = const Value.absent(),
+    Value<int?> diskNumber = const Value.absent(),
+    Value<int?> diskTotal = const Value.absent(),
     Value<int?> year = const Value.absent(),
     Value<int?> bpm = const Value.absent(),
     Value<String?> comment = const Value.absent(),
@@ -637,10 +651,10 @@ class Song extends DataClass implements Insertable<Song> {
     durationInSeconds: durationInSeconds.present
         ? durationInSeconds.value
         : this.durationInSeconds,
-    position: position.present ? position.value : this.position,
-    ofPosition: ofPosition.present ? ofPosition.value : this.ofPosition,
-    cd: cd.present ? cd.value : this.cd,
-    ofCd: ofCd.present ? ofCd.value : this.ofCd,
+    trackNumber: trackNumber.present ? trackNumber.value : this.trackNumber,
+    trackTotal: trackTotal.present ? trackTotal.value : this.trackTotal,
+    diskNumber: diskNumber.present ? diskNumber.value : this.diskNumber,
+    diskTotal: diskTotal.present ? diskTotal.value : this.diskTotal,
     year: year.present ? year.value : this.year,
     bpm: bpm.present ? bpm.value : this.bpm,
     comment: comment.present ? comment.value : this.comment,
@@ -652,12 +666,16 @@ class Song extends DataClass implements Insertable<Song> {
       durationInSeconds: data.durationInSeconds.present
           ? data.durationInSeconds.value
           : this.durationInSeconds,
-      position: data.position.present ? data.position.value : this.position,
-      ofPosition: data.ofPosition.present
-          ? data.ofPosition.value
-          : this.ofPosition,
-      cd: data.cd.present ? data.cd.value : this.cd,
-      ofCd: data.ofCd.present ? data.ofCd.value : this.ofCd,
+      trackNumber: data.trackNumber.present
+          ? data.trackNumber.value
+          : this.trackNumber,
+      trackTotal: data.trackTotal.present
+          ? data.trackTotal.value
+          : this.trackTotal,
+      diskNumber: data.diskNumber.present
+          ? data.diskNumber.value
+          : this.diskNumber,
+      diskTotal: data.diskTotal.present ? data.diskTotal.value : this.diskTotal,
       year: data.year.present ? data.year.value : this.year,
       bpm: data.bpm.present ? data.bpm.value : this.bpm,
       comment: data.comment.present ? data.comment.value : this.comment,
@@ -670,10 +688,10 @@ class Song extends DataClass implements Insertable<Song> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('durationInSeconds: $durationInSeconds, ')
-          ..write('position: $position, ')
-          ..write('ofPosition: $ofPosition, ')
-          ..write('cd: $cd, ')
-          ..write('ofCd: $ofCd, ')
+          ..write('trackNumber: $trackNumber, ')
+          ..write('trackTotal: $trackTotal, ')
+          ..write('diskNumber: $diskNumber, ')
+          ..write('diskTotal: $diskTotal, ')
           ..write('year: $year, ')
           ..write('bpm: $bpm, ')
           ..write('comment: $comment')
@@ -686,10 +704,10 @@ class Song extends DataClass implements Insertable<Song> {
     id,
     title,
     durationInSeconds,
-    position,
-    ofPosition,
-    cd,
-    ofCd,
+    trackNumber,
+    trackTotal,
+    diskNumber,
+    diskTotal,
     year,
     bpm,
     comment,
@@ -701,10 +719,10 @@ class Song extends DataClass implements Insertable<Song> {
           other.id == this.id &&
           other.title == this.title &&
           other.durationInSeconds == this.durationInSeconds &&
-          other.position == this.position &&
-          other.ofPosition == this.ofPosition &&
-          other.cd == this.cd &&
-          other.ofCd == this.ofCd &&
+          other.trackNumber == this.trackNumber &&
+          other.trackTotal == this.trackTotal &&
+          other.diskNumber == this.diskNumber &&
+          other.diskTotal == this.diskTotal &&
           other.year == this.year &&
           other.bpm == this.bpm &&
           other.comment == this.comment);
@@ -714,10 +732,10 @@ class SongsCompanion extends UpdateCompanion<Song> {
   final Value<int> id;
   final Value<String> title;
   final Value<int?> durationInSeconds;
-  final Value<int?> position;
-  final Value<int?> ofPosition;
-  final Value<int?> cd;
-  final Value<int?> ofCd;
+  final Value<int?> trackNumber;
+  final Value<int?> trackTotal;
+  final Value<int?> diskNumber;
+  final Value<int?> diskTotal;
   final Value<int?> year;
   final Value<int?> bpm;
   final Value<String?> comment;
@@ -725,10 +743,10 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.durationInSeconds = const Value.absent(),
-    this.position = const Value.absent(),
-    this.ofPosition = const Value.absent(),
-    this.cd = const Value.absent(),
-    this.ofCd = const Value.absent(),
+    this.trackNumber = const Value.absent(),
+    this.trackTotal = const Value.absent(),
+    this.diskNumber = const Value.absent(),
+    this.diskTotal = const Value.absent(),
     this.year = const Value.absent(),
     this.bpm = const Value.absent(),
     this.comment = const Value.absent(),
@@ -737,10 +755,10 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.id = const Value.absent(),
     required String title,
     this.durationInSeconds = const Value.absent(),
-    this.position = const Value.absent(),
-    this.ofPosition = const Value.absent(),
-    this.cd = const Value.absent(),
-    this.ofCd = const Value.absent(),
+    this.trackNumber = const Value.absent(),
+    this.trackTotal = const Value.absent(),
+    this.diskNumber = const Value.absent(),
+    this.diskTotal = const Value.absent(),
     this.year = const Value.absent(),
     this.bpm = const Value.absent(),
     this.comment = const Value.absent(),
@@ -749,10 +767,10 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Expression<int>? id,
     Expression<String>? title,
     Expression<int>? durationInSeconds,
-    Expression<int>? position,
-    Expression<int>? ofPosition,
-    Expression<int>? cd,
-    Expression<int>? ofCd,
+    Expression<int>? trackNumber,
+    Expression<int>? trackTotal,
+    Expression<int>? diskNumber,
+    Expression<int>? diskTotal,
     Expression<int>? year,
     Expression<int>? bpm,
     Expression<String>? comment,
@@ -761,10 +779,10 @@ class SongsCompanion extends UpdateCompanion<Song> {
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (durationInSeconds != null) 'duration_in_seconds': durationInSeconds,
-      if (position != null) 'position': position,
-      if (ofPosition != null) 'of_position': ofPosition,
-      if (cd != null) 'cd': cd,
-      if (ofCd != null) 'of_cd': ofCd,
+      if (trackNumber != null) 'track_number': trackNumber,
+      if (trackTotal != null) 'track_total': trackTotal,
+      if (diskNumber != null) 'disk_number': diskNumber,
+      if (diskTotal != null) 'disk_total': diskTotal,
       if (year != null) 'year': year,
       if (bpm != null) 'bpm': bpm,
       if (comment != null) 'comment': comment,
@@ -775,10 +793,10 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Value<int>? id,
     Value<String>? title,
     Value<int?>? durationInSeconds,
-    Value<int?>? position,
-    Value<int?>? ofPosition,
-    Value<int?>? cd,
-    Value<int?>? ofCd,
+    Value<int?>? trackNumber,
+    Value<int?>? trackTotal,
+    Value<int?>? diskNumber,
+    Value<int?>? diskTotal,
     Value<int?>? year,
     Value<int?>? bpm,
     Value<String?>? comment,
@@ -787,10 +805,10 @@ class SongsCompanion extends UpdateCompanion<Song> {
       id: id ?? this.id,
       title: title ?? this.title,
       durationInSeconds: durationInSeconds ?? this.durationInSeconds,
-      position: position ?? this.position,
-      ofPosition: ofPosition ?? this.ofPosition,
-      cd: cd ?? this.cd,
-      ofCd: ofCd ?? this.ofCd,
+      trackNumber: trackNumber ?? this.trackNumber,
+      trackTotal: trackTotal ?? this.trackTotal,
+      diskNumber: diskNumber ?? this.diskNumber,
+      diskTotal: diskTotal ?? this.diskTotal,
       year: year ?? this.year,
       bpm: bpm ?? this.bpm,
       comment: comment ?? this.comment,
@@ -809,17 +827,17 @@ class SongsCompanion extends UpdateCompanion<Song> {
     if (durationInSeconds.present) {
       map['duration_in_seconds'] = Variable<int>(durationInSeconds.value);
     }
-    if (position.present) {
-      map['position'] = Variable<int>(position.value);
+    if (trackNumber.present) {
+      map['track_number'] = Variable<int>(trackNumber.value);
     }
-    if (ofPosition.present) {
-      map['of_position'] = Variable<int>(ofPosition.value);
+    if (trackTotal.present) {
+      map['track_total'] = Variable<int>(trackTotal.value);
     }
-    if (cd.present) {
-      map['cd'] = Variable<int>(cd.value);
+    if (diskNumber.present) {
+      map['disk_number'] = Variable<int>(diskNumber.value);
     }
-    if (ofCd.present) {
-      map['of_cd'] = Variable<int>(ofCd.value);
+    if (diskTotal.present) {
+      map['disk_total'] = Variable<int>(diskTotal.value);
     }
     if (year.present) {
       map['year'] = Variable<int>(year.value);
@@ -839,10 +857,10 @@ class SongsCompanion extends UpdateCompanion<Song> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('durationInSeconds: $durationInSeconds, ')
-          ..write('position: $position, ')
-          ..write('ofPosition: $ofPosition, ')
-          ..write('cd: $cd, ')
-          ..write('ofCd: $ofCd, ')
+          ..write('trackNumber: $trackNumber, ')
+          ..write('trackTotal: $trackTotal, ')
+          ..write('diskNumber: $diskNumber, ')
+          ..write('diskTotal: $diskTotal, ')
           ..write('year: $year, ')
           ..write('bpm: $bpm, ')
           ..write('comment: $comment')
@@ -1334,7 +1352,7 @@ class $SongArtistsTable extends SongArtists
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {artist, song};
+  Set<GeneratedColumn> get $primaryKey => {song, artist};
   @override
   SongArtist map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -1816,10 +1834,10 @@ typedef $$SongsTableCreateCompanionBuilder = SongsCompanion Function({
   Value<int> id,
   required String title,
   Value<int?> durationInSeconds,
-  Value<int?> position,
-  Value<int?> ofPosition,
-  Value<int?> cd,
-  Value<int?> ofCd,
+  Value<int?> trackNumber,
+  Value<int?> trackTotal,
+  Value<int?> diskNumber,
+  Value<int?> diskTotal,
   Value<int?> year,
   Value<int?> bpm,
   Value<String?> comment,
@@ -1828,10 +1846,10 @@ typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
   Value<int> id,
   Value<String> title,
   Value<int?> durationInSeconds,
-  Value<int?> position,
-  Value<int?> ofPosition,
-  Value<int?> cd,
-  Value<int?> ofCd,
+  Value<int?> trackNumber,
+  Value<int?> trackTotal,
+  Value<int?> diskNumber,
+  Value<int?> diskTotal,
   Value<int?> year,
   Value<int?> bpm,
   Value<String?> comment,
@@ -1901,23 +1919,23 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get position => $composableBuilder(
-    column: $table.position,
+  ColumnFilters<int> get trackNumber => $composableBuilder(
+    column: $table.trackNumber,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get ofPosition => $composableBuilder(
-    column: $table.ofPosition,
+  ColumnFilters<int> get trackTotal => $composableBuilder(
+    column: $table.trackTotal,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get cd => $composableBuilder(
-    column: $table.cd,
+  ColumnFilters<int> get diskNumber => $composableBuilder(
+    column: $table.diskNumber,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get ofCd => $composableBuilder(
-    column: $table.ofCd,
+  ColumnFilters<int> get diskTotal => $composableBuilder(
+    column: $table.diskTotal,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2011,23 +2029,23 @@ class $$SongsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get position => $composableBuilder(
-    column: $table.position,
+  ColumnOrderings<int> get trackNumber => $composableBuilder(
+    column: $table.trackNumber,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get ofPosition => $composableBuilder(
-    column: $table.ofPosition,
+  ColumnOrderings<int> get trackTotal => $composableBuilder(
+    column: $table.trackTotal,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get cd => $composableBuilder(
-    column: $table.cd,
+  ColumnOrderings<int> get diskNumber => $composableBuilder(
+    column: $table.diskNumber,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get ofCd => $composableBuilder(
-    column: $table.ofCd,
+  ColumnOrderings<int> get diskTotal => $composableBuilder(
+    column: $table.diskTotal,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2067,19 +2085,23 @@ class $$SongsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<int> get position =>
-      $composableBuilder(column: $table.position, builder: (column) => column);
-
-  GeneratedColumn<int> get ofPosition => $composableBuilder(
-    column: $table.ofPosition,
+  GeneratedColumn<int> get trackNumber => $composableBuilder(
+    column: $table.trackNumber,
     builder: (column) => column,
   );
 
-  GeneratedColumn<int> get cd =>
-      $composableBuilder(column: $table.cd, builder: (column) => column);
+  GeneratedColumn<int> get trackTotal => $composableBuilder(
+    column: $table.trackTotal,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<int> get ofCd =>
-      $composableBuilder(column: $table.ofCd, builder: (column) => column);
+  GeneratedColumn<int> get diskNumber => $composableBuilder(
+    column: $table.diskNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get diskTotal =>
+      $composableBuilder(column: $table.diskTotal, builder: (column) => column);
 
   GeneratedColumn<int> get year =>
       $composableBuilder(column: $table.year, builder: (column) => column);
@@ -2172,10 +2194,10 @@ class $$SongsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<int?> durationInSeconds = const Value.absent(),
-                Value<int?> position = const Value.absent(),
-                Value<int?> ofPosition = const Value.absent(),
-                Value<int?> cd = const Value.absent(),
-                Value<int?> ofCd = const Value.absent(),
+                Value<int?> trackNumber = const Value.absent(),
+                Value<int?> trackTotal = const Value.absent(),
+                Value<int?> diskNumber = const Value.absent(),
+                Value<int?> diskTotal = const Value.absent(),
                 Value<int?> year = const Value.absent(),
                 Value<int?> bpm = const Value.absent(),
                 Value<String?> comment = const Value.absent(),
@@ -2183,10 +2205,10 @@ class $$SongsTableTableManager
                 id: id,
                 title: title,
                 durationInSeconds: durationInSeconds,
-                position: position,
-                ofPosition: ofPosition,
-                cd: cd,
-                ofCd: ofCd,
+                trackNumber: trackNumber,
+                trackTotal: trackTotal,
+                diskNumber: diskNumber,
+                diskTotal: diskTotal,
                 year: year,
                 bpm: bpm,
                 comment: comment,
@@ -2196,10 +2218,10 @@ class $$SongsTableTableManager
                 Value<int> id = const Value.absent(),
                 required String title,
                 Value<int?> durationInSeconds = const Value.absent(),
-                Value<int?> position = const Value.absent(),
-                Value<int?> ofPosition = const Value.absent(),
-                Value<int?> cd = const Value.absent(),
-                Value<int?> ofCd = const Value.absent(),
+                Value<int?> trackNumber = const Value.absent(),
+                Value<int?> trackTotal = const Value.absent(),
+                Value<int?> diskNumber = const Value.absent(),
+                Value<int?> diskTotal = const Value.absent(),
                 Value<int?> year = const Value.absent(),
                 Value<int?> bpm = const Value.absent(),
                 Value<String?> comment = const Value.absent(),
@@ -2207,10 +2229,10 @@ class $$SongsTableTableManager
                 id: id,
                 title: title,
                 durationInSeconds: durationInSeconds,
-                position: position,
-                ofPosition: ofPosition,
-                cd: cd,
-                ofCd: ofCd,
+                trackNumber: trackNumber,
+                trackTotal: trackTotal,
+                diskNumber: diskNumber,
+                diskTotal: diskTotal,
                 year: year,
                 bpm: bpm,
                 comment: comment,

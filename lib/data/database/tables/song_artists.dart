@@ -9,5 +9,5 @@ class SongArtists extends Table {
   IntColumn get position => integer()();
 
   @override
-  Set<Column> get primaryKey => {artist, song};
+  Set<Column> get primaryKey => {song, artist};
 }
