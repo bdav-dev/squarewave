@@ -12,6 +12,10 @@ class AlbumDao extends DatabaseAccessor<AppDatabase> with _$AlbumDaoMixin {
   Stream<List<Album>> getAlbums() {
     return managers.albums.watch();
   }
+
+  Future<int> insertAlbum(AlbumsCompanion album) {
+    return into(albums).insert(album);
+  }
 }
 
 @Riverpod(keepAlive: true)
