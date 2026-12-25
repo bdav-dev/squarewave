@@ -4,6 +4,7 @@ part of 'song_dao.dart';
 
 // ignore_for_file: type=lint
 mixin _$SongDaoMixin on DatabaseAccessor<AppDatabase> {
+  $AlbumsTable get albums => attachedDatabase.albums;
   $SongsTable get songs => attachedDatabase.songs;
   SongDaoManager get managers => SongDaoManager(this);
 }
@@ -11,6 +12,8 @@ mixin _$SongDaoMixin on DatabaseAccessor<AppDatabase> {
 class SongDaoManager {
   final _$SongDaoMixin _db;
   SongDaoManager(this._db);
+  $$AlbumsTableTableManager get albums =>
+      $$AlbumsTableTableManager(_db.attachedDatabase, _db.albums);
   $$SongsTableTableManager get songs =>
       $$SongsTableTableManager(_db.attachedDatabase, _db.songs);
 }

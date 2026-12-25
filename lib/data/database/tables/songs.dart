@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
+import 'package:squarewave/data/database/tables/albums.dart';
 
 class Songs extends Table {
   IntColumn get id => integer().autoIncrement()();
+  IntColumn get albumId => integer().references(Albums, #id, onDelete: .cascade)();
   TextColumn get title => text()();
   IntColumn get durationInSeconds => integer().nullable()();
   IntColumn get trackNumber => integer().nullable()();

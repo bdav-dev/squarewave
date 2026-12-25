@@ -3,14 +3,13 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:squarewave/data/database/tables/albums.dart';
-import 'package:squarewave/data/database/tables/album_songs.dart';
 import 'package:squarewave/data/database/tables/artists.dart';
-import 'package:squarewave/data/database/tables/songs.dart';
 import 'package:squarewave/data/database/tables/song_artists.dart';
+import 'package:squarewave/data/database/tables/songs.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [Albums, AlbumSongs, Artists, Songs, SongArtists])
+@DriftDatabase(tables: [Albums, Artists, Songs, SongArtists])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
