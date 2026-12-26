@@ -12,6 +12,10 @@ class SongDao extends DatabaseAccessor<AppDatabase> with _$SongDaoMixin {
   Stream<List<Song>> getSongs() {
     return managers.songs.watch();
   }
+
+  Future<int> insertSong(SongsCompanion song) {
+    return into(songs).insert(song);
+  }
 }
 
 @Riverpod(keepAlive: true)
