@@ -13,8 +13,8 @@ class AlbumDao extends DatabaseAccessor<AppDatabase> with _$AlbumDaoMixin {
     return managers.albums.watch();
   }
 
-  Future<int> insertAlbum(AlbumsCompanion album) {
-    return into(albums).insert(album);
+  Future<Album> saveAlbum(AlbumsCompanion album) {
+    return into(albums).insertReturning(album, onConflict: DoUpdate((_) => album));
   }
 }
 

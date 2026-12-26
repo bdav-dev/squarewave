@@ -13,8 +13,8 @@ class SongDao extends DatabaseAccessor<AppDatabase> with _$SongDaoMixin {
     return managers.songs.watch();
   }
 
-  Future<int> insertSong(SongsCompanion song) {
-    return into(songs).insert(song);
+  Future<Song> saveSong(SongsCompanion song) {
+    return into(songs).insertReturning(song, onConflict: DoUpdate((_) => song));
   }
 }
 
