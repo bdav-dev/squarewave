@@ -1,4 +1,5 @@
 class Song {
+  final int? databaseId;
   final String title;
   final Duration? duration;
   final int? trackNumber;
@@ -10,6 +11,7 @@ class Song {
   final String? comment;
 
   Song({
+    this.databaseId,
     required this.title,
     this.duration,
     this.trackNumber,
